@@ -104,11 +104,16 @@ the complete list. Anything else stays unprobed.
 | Kimi For Coding | `GET /coding/v1/usages` on api.kimi.com | 5-hour, week |
 | MiniMax Coding Plan (CN / intl) | `GET /v1/api/openplatform/coding_plan/remains` | 5-hour, week |
 | OpenCode Go | `GET /zen/go/v1/usage` on opencode.ai | rolling, week, month |
+| OpenKodo | `GET /api/plugin/usage` on api.openkodo.ai | month, 5-hour, rolling 7-day (percent used, reset date) |
 
 Plans and balances are matched by the route's API origin, not its name: any
 route pointing at the provider's host resolves, whatever it is called. A route
 whose base URL matches no adapter is treated as a different provider, not as
 the one its id happens to name.
+
+An OpenKodo plan is matched by the route's API origin, so any route name works
+when its base URL points at `api.openkodo.ai`. The plugin reads the documented
+quota-plugin endpoint with the route's own key.
 
 Plan endpoints differ in shape and access, and we cannot see another account's
 plan data. If you want a plan added, open an issue or a pull request with a

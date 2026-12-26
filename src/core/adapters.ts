@@ -91,6 +91,7 @@ export interface ProviderAdapter {
     parse(status: number, body: unknown): BalanceParse | undefined
   }
   plan?: {
+    origin?: string
     build(context: AdapterProbeContext): ProbeSpec
     parse(status: number, body: unknown): PlanParse | undefined
   }
@@ -670,6 +671,39 @@ function codexWindowKey(seconds: number | undefined): string {
 }
 
 /**
+ * OpenKodo subscription plan: the read-only endpoint OpenKodo documents for
+ * quota plugins. The three percentages are already computed by OpenKodo over
+ * its own credit blocks (monthly allowance, 5-hour block, 7-day block), so
+ * they map straight onto plan windows. A percentage the API leaves out stays
+ * undefined, never 0%.
+ */
+const OPENKODO: ProviderAdapter = {
+  ids: ['openkodo'],
+  displayName: 'OpenKodo',
+  plan: {
+    origin: 'https://api.openkodo.ai',
+    build: ({ apiKey }) => ({ url: 'https://api.openkodo.ai/api/plugin/usage', headers: bearer(apiKey) }),
+    parse: (status, body) => {
+      if (status !== 200 || typeof body !== 'object' || body === null) return undefined
+      const root = body as Record<string, unknown>
+      const pct = (value: unknown): number | undefined => {
+        const n = toNum(value)
+        return n === undefined ? undefined : Math.min(100, Math.max(0, n))
+      }
+      const windows: PlanWindowView[] = []
+      const month = pct(root.plan_used_pct)
+      if (month !== undefined) windows.push({ key: 'month', percent: month, resetsAt: toIso(root.period_end) })
+      const five = pct(root.window_5h_used_pct)
+      if (five !== undefined) windows.push({ key: '5h', percent: five, resetsAt: toIso(root.resets_5h_at) })
+      const week = pct(root.window_7d_used_pct)
+      if (week !== undefined) windows.push({ key: 'week', percent: week, resetsAt: toIso(root.resets_7d_at) })
+      if (windows.length === 0) return undefined
+      return { planName: str(root.plan), windows }
+    },
+  },
+}
+
+/**
  * The adapter registry, in no particular order. Route keys come from the
  * pi-ai provider catalog plus the routes this deployment observed in user
  * configuration (`zenmux`).
@@ -685,6 +719,7 @@ export const PROVIDER_ADAPTERS: readonly ProviderAdapter[] = [
   minimaxPlan('api.minimaxi.com', ['minimax-cn']),
   minimaxPlan('api.minimax.io', ['minimax']),
   OPENAI_CODEX,
+  OPENKODO,
   OPENROUTER,
   DEEPRELAY,
   AMD_CLOUD,

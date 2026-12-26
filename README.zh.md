@@ -89,9 +89,13 @@ API key 通过 harness 的凭据接缝（`llm-pi-ai` 记录、`apiKeyEnv` 引用
 | Kimi For Coding | `GET /coding/v1/usages`（api.kimi.com） | 5 小时、周 |
 | MiniMax Coding Plan（国内/国际） | `GET /v1/api/openplatform/coding_plan/remains` | 5 小时、周 |
 | OpenCode Go | `GET /zen/go/v1/usage`（opencode.ai） | 滚动、周、月 |
+| OpenKodo | `GET /api/plugin/usage`（api.openkodo.ai） | 每月、5 小时、滚动 7 天（已用百分比与重置日期） |
 
 套餐与余额按路由的 API origin 匹配，而不是名字：任何指向提供方域名的路由都能识别，
 无论它叫什么；base URL 匹配不到任何适配器的路由会被视为其它提供方，而不会按 id 误认。
+
+OpenKodo 套餐按路由的 API origin 匹配：只要 base URL 指向 `api.openkodo.ai`，路由叫什么都可以。
+插件使用该路由自己的密钥调用官方文档中的配额插件端点。
 
 套餐端点的形状与访问方式各不相同，我们也无法看到别人账户里的套餐数据。如需新增套餐，
 请提交 issue 或 PR，附上该提供方端点的示例响应（脱敏后）与路由 id：新增一个套餐只需
