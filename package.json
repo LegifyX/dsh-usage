@@ -1,7 +1,7 @@
 {
   "name": "@legifyx/dsh-usage",
   "description": "Standalone usage statistics for DeepSeek Harness: per-provider balances, plan quotas, spend currencies and a configurable sidebar glance card.",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "forkOf": "@linxin666/dsh-usage@0.4.15",
   "repository": {
     "type": "git",

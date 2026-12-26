@@ -3,6 +3,17 @@
 Changes in this standalone package relative to upstream
 `@linxin666/dsh-usage` (from `zhu1090093659/dsh-web`).
 
+## 0.8.2
+
+- The deeprelay name and window now share one line with the in/out legend.
+  The name is left-aligned. The legend is right-aligned and stays on one line.
+  On a narrow sidebar the name truncates first; the legend stays whole.
+- Remove the 20 px right padding from the plan legend lines. The collapse
+  chevron only covers the top line of the card, not the plan blocks. The
+  OpenKodo legend now sits flush with the right edge of the box.
+- Compact the deeprelay legend: `in used/limit percent` and `out used/limit
+  percent`, with the two parts separated by ` · `.
+
 ## 0.8.1
 
 - The deeprelay sidebar block is now one compact block, like OpenKodo: the

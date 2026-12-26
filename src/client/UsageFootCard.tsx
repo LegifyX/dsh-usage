@@ -229,10 +229,10 @@ function FootPercentBar(props: { windows: PlanWindowView[] }): ReactNode {
   )
 }
 
-/** Used/limit tokens with the used percentage: `1.2k/50k · 24%`; no percent when uncapped. */
+/** Used/limit tokens with the used percentage: `1.2k/50k 24%`; no percent when uncapped. */
 function quotaUsage(used: number, limit: number): string {
   const percent = limit > 0 ? Math.max(0, Math.min(100, (used / limit) * 100)) : undefined
-  const label = percent === undefined ? '' : ` · ${percent >= 10 ? `${Math.round(percent)}%` : `${percent.toFixed(1)}%`}`
+  const label = percent === undefined ? '' : ` ${percent >= 10 ? `${Math.round(percent)}%` : `${percent.toFixed(1)}%`}`
   return `${formatTokens(used)}/${formatTokens(limit)}${label}`
 }
 
@@ -307,9 +307,9 @@ function FootRows(props: { snapshot: UsageOverviewView; values: FootCardValues }
       ))}
       {showMeters && plans.map((plan) => (
         <span key={plan.id} className={styles.footPlan} data-dsh-part="foot-card-plan">
-          <span className={styles.footPlanName} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 6, paddingRight: 20 }}>
-            <span style={{ whiteSpace: 'nowrap' }}>{plan.name} · {meterWindow === 'month' ? t('usage.quota.month') : '7d'}</span>
-            <span style={{ whiteSpace: 'nowrap' }}>
+          <span className={styles.footPlanName} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', columnGap: 6 }}>
+            <span style={{ whiteSpace: 'nowrap', flexShrink: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{plan.name} · {meterWindow === 'month' ? t('usage.quota.month') : '7d'}</span>
+            <span style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
               <span style={{ color: '#4c8dff' }}>{t('usage.quota.in')}</span> {quotaUsage(plan.meter.usedInput, plan.meter.limitInput)}
               {' · '}
               <span style={{ color: '#f08a24' }}>{t('usage.quota.out')}</span> {quotaUsage(plan.meter.usedOutput, plan.meter.limitOutput)}
@@ -320,9 +320,9 @@ function FootRows(props: { snapshot: UsageOverviewView; values: FootCardValues }
       ))}
       {showMeters && windows.map((plan) => (
         <span key={'window-' + plan.id} className={styles.footPlan} data-dsh-part="foot-card-plan-window">
-          <span className={styles.footPlanName} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 6, paddingRight: 20 }}>
-            <span style={{ whiteSpace: 'nowrap' }}>{plan.name}</span>
-            <span style={{ whiteSpace: 'nowrap' }}>{plan.windows.map((entry) => `${windowShortLabel(entry)} ${percentText(entry.percent)}`).join(' · ')}</span>
+          <span className={styles.footPlanName} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', columnGap: 6 }}>
+            <span style={{ whiteSpace: 'nowrap', flexShrink: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{plan.name}</span>
+            <span style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>{plan.windows.map((entry) => `${windowShortLabel(entry)} ${percentText(entry.percent)}`).join(' · ')}</span>
           </span>
           <FootPercentBar windows={plan.windows} />
         </span>

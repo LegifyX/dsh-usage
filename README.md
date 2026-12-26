@@ -85,13 +85,15 @@ Extensions parent is absent), with three tabs.
 - Today's spend as the headline (today's tokens when nothing priced is
   recorded), the tokens/calls line, one row per visible balance, one meter block
   per visible plan, the peak clock, and the last update time. A deeprelay block
-  follows `footMeterWindow` and writes its usage above one bar: `in used/limit ·
-  percent` in blue and `out used/limit · percent` in orange. The bar splits into
-  two equal halves: the left half fills blue for input, the right half fills
-  orange for output. A percentage plan (OpenKodo, Kimi, GLM, MiniMax, OpenCode Go, Codex) shows
-  one compact block: a legend with each window's used percentage (5h, 7d, 30d)
-  and one bar split into equal segments, each filled to its own window's
-  percentage. Windows are ordered shortest first: 5-hour, rolling 7-day,
+  follows `footMeterWindow` and puts its name and window at the left of one
+  line, with the usage right-aligned on the same line: `in used/limit percent`
+  with a blue label and `out used/limit percent` with an orange label. One bar
+  sits below the line and splits into two equal halves: the left half fills
+  blue for input, the right half fills orange for output. A percentage plan (OpenKodo, Kimi, GLM, MiniMax, OpenCode Go, Codex) shows
+  one compact block: the plan name at the left of one line, with a legend of
+  each window's used percentage (5h, 7d, 30d) right-aligned on the same line,
+  and one bar split into equal segments below it, each filled to its own
+  window's percentage. Windows are ordered shortest first: 5-hour, rolling 7-day,
   monthly. The whole card
   opens the Usage page; the chevron collapses it to a one-line strip.
 
