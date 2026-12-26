@@ -185,13 +185,12 @@ function planMeters(snapshot: UsageOverviewView, window: 'week' | 'month', hidde
     })
 }
 
-/** One block per visible plan that reports the chosen percentage window. */
-function planWindowRows(snapshot: UsageOverviewView, window: 'week' | 'month', hidden: Set<string>, order: string): { id: string; name: string; entry: PlanWindowView }[] {
+/** One block per percentage window of every visible plan (5-hour, week, month, …). */
+function planWindowRows(snapshot: UsageOverviewView, hidden: Set<string>, order: string): { id: string; name: string; entry: PlanWindowView }[] {
   return orderByList(snapshot.providers.filter((provider) => !hidden.has(provider.provider)), order)
-    .flatMap((provider) => {
-      const entry = provider.plan?.windows.find((candidate) => candidate.key === window)
-      return entry === undefined ? [] : [{ id: provider.provider, name: provider.displayName, entry }]
-    })
+    .flatMap((provider) => (provider.plan?.windows ?? [])
+      .filter((entry) => entry.percent !== undefined)
+      .map((entry) => ({ id: provider.provider, name: provider.displayName, entry })))
 }
 
 /** One compact percent meter for a plan window (OpenKodo, GLM, Kimi, …). */
@@ -267,7 +266,7 @@ function FootRows(props: { snapshot: UsageOverviewView; values: FootCardValues }
   const head = headline(snapshot)
   const balances = balanceRows(snapshot, previewHidden(values.hiddenBalances), values.balanceOrder ?? '')
   const plans = planMeters(snapshot, meterWindow, previewHidden(values.hiddenPlans), values.planOrder ?? '')
-  const windows = planWindowRows(snapshot, meterWindow, previewHidden(values.hiddenPlans), values.planOrder ?? '')
+  const windows = planWindowRows(snapshot, previewHidden(values.hiddenPlans), values.planOrder ?? '')
   const period = deepseekPeriodAt(Date.now())
   return (
     <>
@@ -289,8 +288,8 @@ function FootRows(props: { snapshot: UsageOverviewView; values: FootCardValues }
         </span>
       ))}
       {showMeters && windows.map((plan) => (
-        <span key={'window-' + plan.id} className={styles.footPlan} data-dsh-part="foot-card-plan-window">
-          <span className={styles.footPlanName}>{plan.name} · {meterWindow === 'month' ? t('usage.quota.month') : '7d'}</span>
+        <span key={'window-' + plan.id + '-' + plan.entry.key} className={styles.footPlan} data-dsh-part="foot-card-plan-window">
+          <span className={styles.footPlanName}>{plan.name} · {plan.entry.name ?? t(`usage.plan.windows.${plan.entry.key}`)}</span>
           <FootPercentRow percent={plan.entry.percent} />
         </span>
       ))}

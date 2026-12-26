@@ -3,6 +3,12 @@
 Changes in this standalone package relative to upstream
 `@linxin666/dsh-usage` (from `zhu1090093659/dsh-web`).
 
+## 0.7.2
+
+- The sidebar now shows every percentage window of a visible plan, one block
+  per window with its own used-percent bar: monthly, 5-hour and rolling 7-day
+  for OpenKodo. `footMeterWindow` now only chooses the deeprelay quota meter.
+
 ## 0.7.1
 
 - The sidebar card now shows percentage plan windows (OpenKodo, Kimi, GLM,
