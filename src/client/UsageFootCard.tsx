@@ -34,7 +34,7 @@ import { deepseekPeriodAt } from '../core/pricing.ts'
 import { isDeepSeekProviderRoute } from '../core/adapters.ts'
 import { totalTokens } from '../core/ledger.ts'
 import { formatSpend } from '../core/spend.ts'
-import type { BalanceView, ProviderSnapshotView, QuotaMeterView, UsageOverviewView } from '../core/types.ts'
+import type { BalanceView, PlanWindowView, ProviderSnapshotView, QuotaMeterView, UsageOverviewView } from '../core/types.ts'
 import type { UsageStoreInstance } from './usage-store.ts'
 
 /** Props the mount forwards into the React tree. */
@@ -185,6 +185,31 @@ function planMeters(snapshot: UsageOverviewView, window: 'week' | 'month', hidde
     })
 }
 
+/** One block per visible plan that reports the chosen percentage window. */
+function planWindowRows(snapshot: UsageOverviewView, window: 'week' | 'month', hidden: Set<string>, order: string): { id: string; name: string; entry: PlanWindowView }[] {
+  return orderByList(snapshot.providers.filter((provider) => !hidden.has(provider.provider)), order)
+    .flatMap((provider) => {
+      const entry = provider.plan?.windows.find((candidate) => candidate.key === window)
+      return entry === undefined ? [] : [{ id: provider.provider, name: provider.displayName, entry }]
+    })
+}
+
+/** One compact percent meter for a plan window (OpenKodo, GLM, Kimi, …). */
+function FootPercentRow(props: { percent?: number }): ReactNode {
+  const raw = props.percent
+  const percent = raw === undefined ? undefined : Math.max(0, Math.min(100, raw))
+  const label = percent === undefined ? '' : percent >= 10 ? `${Math.round(percent)}%` : `${percent.toFixed(1)}%`
+  const fill = percent === undefined || percent < 70 ? styles.quotaIn : percent >= 90 ? styles.barLow : styles.barWarn
+  return (
+    <span className={styles.footMeter} data-dsh-meter="plan" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
+      <span className={styles.footMeterTrack}>
+        <span className={fill} style={{ width: `${percent ?? 0}%`, display: 'block' }} />
+      </span>
+      <span className={styles.footMeterValue}>{label}</span>
+    </span>
+  )
+}
+
 /** One compact plan meter: label, track and used/limit with the percentage. */
 function FootMeterRow(props: { kind: 'in' | 'out'; used: number; limit: number }): ReactNode {
   const { kind, used, limit } = props
@@ -242,6 +267,7 @@ function FootRows(props: { snapshot: UsageOverviewView; values: FootCardValues }
   const head = headline(snapshot)
   const balances = balanceRows(snapshot, previewHidden(values.hiddenBalances), values.balanceOrder ?? '')
   const plans = planMeters(snapshot, meterWindow, previewHidden(values.hiddenPlans), values.planOrder ?? '')
+  const windows = planWindowRows(snapshot, meterWindow, previewHidden(values.hiddenPlans), values.planOrder ?? '')
   const period = deepseekPeriodAt(Date.now())
   return (
     <>
@@ -260,6 +286,12 @@ function FootRows(props: { snapshot: UsageOverviewView; values: FootCardValues }
           <span className={styles.footPlanName}>{plan.name} · {meterWindow === 'month' ? t('usage.quota.month') : '7d'}</span>
           <FootMeterRow kind="in" used={plan.meter.usedInput} limit={plan.meter.limitInput} />
           <FootMeterRow kind="out" used={plan.meter.usedOutput} limit={plan.meter.limitOutput} />
+        </span>
+      ))}
+      {showMeters && windows.map((plan) => (
+        <span key={'window-' + plan.id} className={styles.footPlan} data-dsh-part="foot-card-plan-window">
+          <span className={styles.footPlanName}>{plan.name} · {meterWindow === 'month' ? t('usage.quota.month') : '7d'}</span>
+          <FootPercentRow percent={plan.entry.percent} />
         </span>
       ))}
       {(showPeak || showUpdated) && (

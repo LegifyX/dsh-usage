@@ -84,7 +84,11 @@ Extensions parent is absent), with three tabs.
 **Sidebar glance card**
 - Today's spend as the headline (today's tokens when nothing priced is
   recorded), the tokens/calls line, one row per visible balance, one meter block
-  per visible plan, the peak clock, and the last update time. The whole card
+  per visible plan, the peak clock, and the last update time. A plan's block
+  follows `footMeterWindow`: for deeprelay it shows the chosen weighted input /
+  output meter, and for percentage plans (OpenKodo, Kimi, GLM, MiniMax, OpenCode
+  Go, Codex) it shows the chosen week or month used percentage. The 5-hour
+  window stays on the Plans tab. The whole card
   opens the Usage page; the chevron collapses it to a one-line strip.
 
 Probing runs host-side on a poll cycle (default 60 s, plus **Refresh** and
@@ -155,7 +159,7 @@ a LAN Open WebUI) simply stay unprobed.
 | `footShowUsage` | `true` | Sidebar tokens/calls row |
 | `footShowBalances` | `true` | Sidebar balance rows |
 | `footShowMeters` | `true` | Sidebar plan meter blocks |
-| `footMeterWindow` | `week` | Sidebar plan window (`week` / `month`) |
+| `footMeterWindow` | `week` | Sidebar plan window (`week` / `month`), for quota meters and percentage plan windows |
 | `footShowPeak` | `true` | Sidebar peak clock |
 | `footShowUpdated` | `true` | Sidebar update time |
 | `footCompact` | `false` | Tighter sidebar spacing |

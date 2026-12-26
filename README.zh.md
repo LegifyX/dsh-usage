@@ -71,7 +71,9 @@ API origin 匹配。
 **侧边栏速览卡片**
 - 顶部为今日花费（没有计价记录时显示今日 tokens），下方依次是 tokens/调用次数、
   每个可见余额一行、每个可见套餐一块计量条、峰谷时钟和最后更新时间。整张卡片可点击
-  打开用量页面；右侧箭头可折叠为一行摘要。
+  打开用量页面；右侧箭头可折叠为一行摘要。套餐计量条跟随 `footMeterWindow`：deeprelay
+  显示所选窗口的加权输入/输出计量；按百分比计量的套餐（OpenKodo、Kimi、GLM、MiniMax、
+  OpenCode Go、Codex）显示所选周或月的已用百分比。5 小时窗口只显示在套餐页。
 
 探测全部在宿主侧按轮询周期执行（默认 60 秒，另有 **刷新** 与 **重新扫描限额**）。
 API key 通过 harness 的凭据接缝（`llm-pi-ai` 记录、`apiKeyEnv` 引用）解析，永不
@@ -133,7 +135,7 @@ Open WebUI）保持不探测。
 | `footShowUsage` | `true` | 侧边栏 tokens/调用次数行 |
 | `footShowBalances` | `true` | 侧边栏余额行 |
 | `footShowMeters` | `true` | 侧边栏套餐计量块 |
-| `footMeterWindow` | `week` | 侧边栏套餐窗口（`week` / `month`） |
+| `footMeterWindow` | `week` | 侧边栏套餐窗口（`week` / `month`），用于配额计量与百分比套餐窗口 |
 | `footShowPeak` | `true` | 侧边栏峰谷时钟 |
 | `footShowUpdated` | `true` | 侧边栏更新时间 |
 | `footCompact` | `false` | 侧边栏紧凑间距 |

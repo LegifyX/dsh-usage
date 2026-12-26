@@ -3,6 +3,13 @@
 Changes in this standalone package relative to upstream
 `@linxin666/dsh-usage` (from `zhu1090093659/dsh-web`).
 
+## 0.7.1
+
+- The sidebar card now shows percentage plan windows (OpenKodo, Kimi, GLM,
+  MiniMax, OpenCode Go, Codex) beside the deeprelay quota meters. It uses the
+  existing `footMeterWindow` choice: week or month. Plans stay hidden and
+  ordered by `hiddenPlans` / `planOrder`. The Plans tab still shows every window.
+
 ## 0.7.0
 
 - OpenKodo plan support: the documented quota-plugin endpoint
