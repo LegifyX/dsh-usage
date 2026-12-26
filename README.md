@@ -87,8 +87,10 @@ Extensions parent is absent), with three tabs.
   per visible plan, the peak clock, and the last update time. A deeprelay block
   follows `footMeterWindow` and shows the chosen weighted input / output meter.
   A percentage plan (OpenKodo, Kimi, GLM, MiniMax, OpenCode Go, Codex) shows
-  one block per window it reports with a used percentage — for OpenKodo that is
-  monthly, 5-hour and rolling 7-day — each on its own bar. The whole card
+  one compact block: a legend with each window's used percentage (5h, 7d, 30d)
+  and one bar split into equal segments, each filled to its own window's
+  percentage. Windows are ordered shortest first: 5-hour, rolling 7-day,
+  monthly. The whole card
   opens the Usage page; the chevron collapses it to a one-line strip.
 
 Probing runs host-side on a poll cycle (default 60 s, plus **Refresh** and

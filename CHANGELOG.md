@@ -3,6 +3,16 @@
 Changes in this standalone package relative to upstream
 `@linxin666/dsh-usage` (from `zhu1090093659/dsh-web`).
 
+## 0.8.0
+
+- Percentage plans in the sidebar are now one compact block each: a legend
+  (5h, 7d, 30d) and one bar split into equal segments, one segment per window.
+  Each segment fills to that window's own used percentage.
+- Plan windows are ordered shortest first: 5-hour, rolling 7-day, monthly.
+  OpenKodo now returns its windows in that order, so the Plans tab matches the
+  sidebar. Other providers keep their provider order on the Plans tab; the
+  sidebar sorts every percentage plan the same way.
+
 ## 0.7.2
 
 - The sidebar now shows every percentage window of a visible plan, one block

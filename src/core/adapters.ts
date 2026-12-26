@@ -691,12 +691,13 @@ const OPENKODO: ProviderAdapter = {
         return n === undefined ? undefined : Math.min(100, Math.max(0, n))
       }
       const windows: PlanWindowView[] = []
-      const month = pct(root.plan_used_pct)
-      if (month !== undefined) windows.push({ key: 'month', percent: month, resetsAt: toIso(root.period_end) })
+      // Shortest window first: 5-hour, rolling 7-day, then monthly.
       const five = pct(root.window_5h_used_pct)
       if (five !== undefined) windows.push({ key: '5h', percent: five, resetsAt: toIso(root.resets_5h_at) })
       const week = pct(root.window_7d_used_pct)
       if (week !== undefined) windows.push({ key: 'week', percent: week, resetsAt: toIso(root.resets_7d_at) })
+      const month = pct(root.plan_used_pct)
+      if (month !== undefined) windows.push({ key: 'month', percent: month, resetsAt: toIso(root.period_end) })
       if (windows.length === 0) return undefined
       return { planName: str(root.plan), windows }
     },

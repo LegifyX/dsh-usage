@@ -185,26 +185,46 @@ function planMeters(snapshot: UsageOverviewView, window: 'week' | 'month', hidde
     })
 }
 
-/** One block per percentage window of every visible plan (5-hour, week, month, …). */
-function planWindowRows(snapshot: UsageOverviewView, hidden: Set<string>, order: string): { id: string; name: string; entry: PlanWindowView }[] {
+/** One entry per visible percentage plan: its windows, shortest first (5h, week, month, …). */
+function planWindowGroups(snapshot: UsageOverviewView, hidden: Set<string>, order: string): { id: string; name: string; windows: PlanWindowView[] }[] {
+  const rank = (key: string): number => key === '5h' ? 0 : key === 'week' ? 1 : key === 'month' ? 2 : 3
   return orderByList(snapshot.providers.filter((provider) => !hidden.has(provider.provider)), order)
-    .flatMap((provider) => (provider.plan?.windows ?? [])
-      .filter((entry) => entry.percent !== undefined)
-      .map((entry) => ({ id: provider.provider, name: provider.displayName, entry })))
+    .flatMap((provider) => {
+      const windows = (provider.plan?.windows ?? [])
+        .filter((entry) => entry.percent !== undefined)
+        .sort((a, b) => rank(a.key) - rank(b.key))
+      return windows.length === 0 ? [] : [{ id: provider.provider, name: provider.displayName, windows }]
+    })
 }
 
-/** One compact percent meter for a plan window (OpenKodo, GLM, Kimi, …). */
-function FootPercentRow(props: { percent?: number }): ReactNode {
-  const raw = props.percent
-  const percent = raw === undefined ? undefined : Math.max(0, Math.min(100, raw))
-  const label = percent === undefined ? '' : percent >= 10 ? `${Math.round(percent)}%` : `${percent.toFixed(1)}%`
-  const fill = percent === undefined || percent < 70 ? styles.quotaIn : percent >= 90 ? styles.barLow : styles.barWarn
+/** Compact legend label for one plan window: 5h, 7d, 30d, or the provider's name. */
+function windowShortLabel(entry: PlanWindowView): string {
+  if (entry.key === '5h') return '5h'
+  if (entry.key === 'week') return '7d'
+  if (entry.key === 'month') return '30d'
+  return entry.name ?? entry.key
+}
+
+/** Percent text for a sidebar legend. */
+function percentText(raw: number | undefined): string {
+  if (raw === undefined) return ''
+  const percent = Math.max(0, Math.min(100, raw))
+  return percent >= 10 ? `${Math.round(percent)}%` : `${percent.toFixed(1)}%`
+}
+
+/** One bar split into equal segments: each plan window fills its own segment. */
+function FootPercentBar(props: { windows: PlanWindowView[] }): ReactNode {
   return (
-    <span className={styles.footMeter} data-dsh-meter="plan" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
-      <span className={styles.footMeterTrack}>
-        <span className={fill} style={{ width: `${percent ?? 0}%`, display: 'block' }} />
-      </span>
-      <span className={styles.footMeterValue}>{label}</span>
+    <span className={styles.footMeterTrack} data-dsh-meter="plan" style={{ display: 'flex', gap: 2, background: 'transparent' }}>
+      {props.windows.map((entry) => {
+        const percent = Math.max(0, Math.min(100, entry.percent ?? 0))
+        const fill = percent < 70 ? styles.quotaIn : percent >= 90 ? styles.barLow : styles.barWarn
+        return (
+          <span key={entry.key} style={{ flex: 1, height: '100%', borderRadius: 999, overflow: 'hidden', background: 'color-mix(in srgb, currentColor 10%, transparent)' }}>
+            <span className={fill} style={{ width: `${percent}%`, display: 'block', height: '100%', borderRadius: 999 }} />
+          </span>
+        )
+      })}
     </span>
   )
 }
@@ -266,7 +286,7 @@ function FootRows(props: { snapshot: UsageOverviewView; values: FootCardValues }
   const head = headline(snapshot)
   const balances = balanceRows(snapshot, previewHidden(values.hiddenBalances), values.balanceOrder ?? '')
   const plans = planMeters(snapshot, meterWindow, previewHidden(values.hiddenPlans), values.planOrder ?? '')
-  const windows = planWindowRows(snapshot, previewHidden(values.hiddenPlans), values.planOrder ?? '')
+  const windows = planWindowGroups(snapshot, previewHidden(values.hiddenPlans), values.planOrder ?? '')
   const period = deepseekPeriodAt(Date.now())
   return (
     <>
@@ -288,9 +308,12 @@ function FootRows(props: { snapshot: UsageOverviewView; values: FootCardValues }
         </span>
       ))}
       {showMeters && windows.map((plan) => (
-        <span key={'window-' + plan.id + '-' + plan.entry.key} className={styles.footPlan} data-dsh-part="foot-card-plan-window">
-          <span className={styles.footPlanName}>{plan.name} · {plan.entry.name ?? t(`usage.plan.windows.${plan.entry.key}`)}</span>
-          <FootPercentRow percent={plan.entry.percent} />
+        <span key={'window-' + plan.id} className={styles.footPlan} data-dsh-part="foot-card-plan-window">
+          <span className={styles.footPlanName} style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+            <span>{plan.name}</span>
+            <span style={{ whiteSpace: 'nowrap' }}>{plan.windows.map((entry) => `${windowShortLabel(entry)} ${percentText(entry.percent)}`).join(' · ')}</span>
+          </span>
+          <FootPercentBar windows={plan.windows} />
         </span>
       ))}
       {(showPeak || showUpdated) && (
