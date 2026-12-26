@@ -229,21 +229,26 @@ function FootPercentBar(props: { windows: PlanWindowView[] }): ReactNode {
   )
 }
 
-/** One compact plan meter: label, track and used/limit with the percentage. */
-function FootMeterRow(props: { kind: 'in' | 'out'; used: number; limit: number }): ReactNode {
-  const { kind, used, limit } = props
+/** Used/limit tokens with the used percentage: `1.2k/50k · 24%`; no percent when uncapped. */
+function quotaUsage(used: number, limit: number): string {
   const percent = limit > 0 ? Math.max(0, Math.min(100, (used / limit) * 100)) : undefined
-  const label = percent === undefined ? '' : percent >= 10 ? `${Math.round(percent)}%` : `${percent.toFixed(1)}%`
+  const label = percent === undefined ? '' : ` · ${percent >= 10 ? `${Math.round(percent)}%` : `${percent.toFixed(1)}%`}`
+  return `${formatTokens(used)}/${formatTokens(limit)}${label}`
+}
+
+/** One bar split into two equal halves: left fills blue for input, right fills orange for output. */
+function FootQuotaBar(props: { meter: QuotaMeterView }): ReactNode {
+  const { meter } = props
+  const percent = (used: number, limit: number): number => limit > 0 ? Math.max(0, Math.min(100, (used / limit) * 100)) : 0
+  const half = { flex: 1, height: '100%', borderRadius: 999, overflow: 'hidden', background: 'color-mix(in srgb, currentColor 10%, transparent)' }
   return (
-    <span className={styles.footMeter} data-dsh-meter={kind}>
-      <span className={styles.footMeterKey}>{t(`usage.quota.${kind}`)}</span>
-      <span className={styles.footMeterTrack}>
-        <span
-          className={kind === 'in' ? styles.quotaIn : styles.quotaOut}
-          style={{ width: `${percent ?? 0}%`, display: 'block' }}
-        />
+    <span className={styles.footMeterTrack} data-dsh-meter="quota" style={{ display: 'flex', gap: 2, background: 'transparent' }}>
+      <span style={half}>
+        <span className={styles.quotaIn} style={{ width: `${percent(meter.usedInput, meter.limitInput)}%`, display: 'block', height: '100%' }} />
       </span>
-      <span className={styles.footMeterValue}>{formatTokens(used)}/{formatTokens(limit)} · {label}</span>
+      <span style={half}>
+        <span className={styles.quotaOut} style={{ width: `${percent(meter.usedOutput, meter.limitOutput)}%`, display: 'block', height: '100%' }} />
+      </span>
     </span>
   )
 }
@@ -302,15 +307,21 @@ function FootRows(props: { snapshot: UsageOverviewView; values: FootCardValues }
       ))}
       {showMeters && plans.map((plan) => (
         <span key={plan.id} className={styles.footPlan} data-dsh-part="foot-card-plan">
-          <span className={styles.footPlanName}>{plan.name} · {meterWindow === 'month' ? t('usage.quota.month') : '7d'}</span>
-          <FootMeterRow kind="in" used={plan.meter.usedInput} limit={plan.meter.limitInput} />
-          <FootMeterRow kind="out" used={plan.meter.usedOutput} limit={plan.meter.limitOutput} />
+          <span className={styles.footPlanName} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 6, paddingRight: 20 }}>
+            <span style={{ whiteSpace: 'nowrap' }}>{plan.name} · {meterWindow === 'month' ? t('usage.quota.month') : '7d'}</span>
+            <span style={{ whiteSpace: 'nowrap' }}>
+              <span style={{ color: '#4c8dff' }}>{t('usage.quota.in')}</span> {quotaUsage(plan.meter.usedInput, plan.meter.limitInput)}
+              {' · '}
+              <span style={{ color: '#f08a24' }}>{t('usage.quota.out')}</span> {quotaUsage(plan.meter.usedOutput, plan.meter.limitOutput)}
+            </span>
+          </span>
+          <FootQuotaBar meter={plan.meter} />
         </span>
       ))}
       {showMeters && windows.map((plan) => (
         <span key={'window-' + plan.id} className={styles.footPlan} data-dsh-part="foot-card-plan-window">
-          <span className={styles.footPlanName} style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-            <span>{plan.name}</span>
+          <span className={styles.footPlanName} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 6, paddingRight: 20 }}>
+            <span style={{ whiteSpace: 'nowrap' }}>{plan.name}</span>
             <span style={{ whiteSpace: 'nowrap' }}>{plan.windows.map((entry) => `${windowShortLabel(entry)} ${percentText(entry.percent)}`).join(' · ')}</span>
           </span>
           <FootPercentBar windows={plan.windows} />

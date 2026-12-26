@@ -3,6 +3,15 @@
 Changes in this standalone package relative to upstream
 `@linxin666/dsh-usage` (from `zhu1090093659/dsh-web`).
 
+## 0.8.1
+
+- The deeprelay sidebar block is now one compact block, like OpenKodo: the
+  usage legend (`in used/limit · percent`, `out used/limit · percent`) sits
+  above one bar. The left half fills blue for input. The right half fills
+  orange for output. Each half uses its own percentage of its own cap.
+- Plan legends reserve room for the collapse chevron and wrap on narrow
+  sidebars.
+
 ## 0.8.0
 
 - Percentage plans in the sidebar are now one compact block each: a legend
