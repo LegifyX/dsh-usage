@@ -8,8 +8,9 @@ Changes in this standalone package relative to upstream
 - OpenKodo plan support: the documented quota-plugin endpoint
   (`GET https://api.openkodo.ai/api/plugin/usage`, Bearer key) now feeds a
   Plans card. It shows the plan name and the monthly, 5-hour and rolling 7-day
-  used percentages with their reset dates. A percentage the API omits stays
-  unknown instead of showing 0%. Matched by API origin, like every adapter.
+  used percentages with their reset dates. A window whose percentage the API
+  omits is left out instead of showing 0%. Matched by API origin, like every
+  adapter.
 
 ## 0.6.0
 
