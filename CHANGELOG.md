@@ -3,6 +3,19 @@
 Changes in this standalone package relative to upstream
 `@linxin666/dsh-usage` (from `zhu1090093659/dsh-web`).
 
+## 0.8.4
+
+- Show the RouterPlus Pass amount in dollars instead of a percentage:
+  `$0.15 of $125.00` in the sidebar and the plan card. The bar still uses the
+  percentage internally.
+- Add the `routerplusUsedUsd` ("Console total ($)") field on the Plans tab.
+  The API returns only the 20 newest attempts, so usage from before the ledger
+  started is missing. Enter the console's current Pass usage to align the
+  month total. The plugin stores the difference as a baseline for the current
+  UTC month and adds new draws to it.
+- The plan name is now only the tier label (`Pass`, `Plus`, `Max`); the
+  window row carries the amount.
+
 ## 0.8.3
 
 - Add a RouterPlus Pass plan. The plugin reads `GET /v1/usage`, accumulates

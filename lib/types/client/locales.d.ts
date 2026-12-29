@@ -108,6 +108,8 @@ export declare const zh: {
     'usage.config.routerplusHint': string;
     'usage.config.routerplusPlan': string;
     'usage.config.routerplusPlanHint': string;
+    'usage.config.routerplusUsed': string;
+    'usage.config.routerplusUsedHint': string;
     'settings.collapse': string;
     'settings.expand': string;
     'settings.notExposed': string;

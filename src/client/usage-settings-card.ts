@@ -38,6 +38,8 @@ export interface UsageSettings {
   providerCurrency?: string
   /** RouterPlus tier the reader pays for; the API reports no tier or allowance. */
   routerplusPlan?: 'pass' | 'plus' | 'max'
+  /** The RouterPlus console's Pass total at the last sync, in USD. */
+  routerplusUsedUsd?: number
 }
 
 /** The display currencies the spend figures offer. */
@@ -69,6 +71,7 @@ export interface UsageSettingsCardState extends CardShell {
   planOrder: FieldState
   providerCurrency: FieldState
   routerplusPlan: FieldState
+  routerplusUsedUsd: FieldState
 }
 
 /** The card's snapshot and its form actions, as the section receives them. */
@@ -102,6 +105,7 @@ export class UsageSettingsCardController {
       textField('planOrder', 'pick'),
       textField('providerCurrency', 'pick'),
       choiceField('routerplusPlan', ROUTERPLUS_PLANS),
+      numberField('routerplusUsedUsd', { min: 0 }),
     ])
     this.store = this.form.bind(() => ({
       ...this.form.shell(),
@@ -123,6 +127,7 @@ export class UsageSettingsCardController {
       planOrder: this.form.field('planOrder'),
       providerCurrency: this.form.field('providerCurrency'),
       routerplusPlan: this.form.field('routerplusPlan'),
+      routerplusUsedUsd: this.form.field('routerplusUsedUsd'),
     }))
   }
 

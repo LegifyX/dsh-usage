@@ -36,6 +36,8 @@ export interface UsageSettings {
     providerCurrency?: string;
     /** RouterPlus tier the reader pays for; the API reports no tier or allowance. */
     routerplusPlan?: 'pass' | 'plus' | 'max';
+    /** The RouterPlus console's Pass total at the last sync, in USD. */
+    routerplusUsedUsd?: number;
 }
 /** The display currencies the spend figures offer. */
 export declare const SPEND_CURRENCIES: readonly ["CNY", "USD"];
@@ -67,6 +69,7 @@ export interface UsageSettingsCardState extends CardShell {
     planOrder: FieldState;
     providerCurrency: FieldState;
     routerplusPlan: FieldState;
+    routerplusUsedUsd: FieldState;
 }
 /** The card's snapshot and its form actions, as the section receives them. */
 export interface UsageSettingsCardFace extends CardActions {

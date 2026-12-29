@@ -43,6 +43,11 @@ export interface RouterPlusDraw {
 export interface RouterPlusDrawLedger {
   version: 1
   months: Record<string, Record<string, RouterPlusDraw>>
+  /**
+   * The reader's one-time alignment to the RouterPlus console total, for one
+   * UTC month. The total for that month is the stored draws plus this value.
+   */
+  baseline?: { month: string; usd: number }
 }
 
 /** Whether the attempt is a Pass draw that reduced the monthly allowance. */
@@ -136,6 +141,29 @@ export function createRouterPlusLedger(): RouterPlusDrawLedger {
   return { version: 1, months: {} }
 }
 
+/** The manual baseline stored for one UTC month, or 0. */
+export function routerPlusBaseline(ledger: RouterPlusDrawLedger, month: string): number {
+  const base = ledger.baseline
+  return base !== undefined && base.month === month && Number.isFinite(base.usd) && base.usd > 0 ? base.usd : 0
+}
+
+/** The stored draws plus the manual baseline for one UTC month. */
+export function routerPlusMonthUsed(ledger: RouterPlusDrawLedger, month: string): number {
+  return routerPlusMonthDraw(ledger, month) + routerPlusBaseline(ledger, month)
+}
+
+/**
+ * Align the month total with the value the RouterPlus console shows. The
+ * baseline is the difference between that value and the stored draws. A value
+ * below the stored draws sets the baseline to 0. The baseline applies to the
+ * current UTC month only.
+ */
+export function syncRouterPlusBaseline(ledger: RouterPlusDrawLedger, consoleUsd: number, nowMs: number): void {
+  const month = new Date(nowMs).toISOString().slice(0, 7)
+  const base = Number.isFinite(consoleUsd) ? Math.max(0, consoleUsd - routerPlusMonthDraw(ledger, month)) : 0
+  ledger.baseline = { month, usd: base }
+}
+
 /**
  * Read a persisted ledger defensively. Records that do not match the shape are
  * dropped; a corrupt file degrades to an empty ledger.
@@ -145,6 +173,14 @@ export function deserializeRouterPlusLedger(raw: unknown): RouterPlusDrawLedger 
   if (typeof raw !== 'object' || raw === null) return ledger
   const months = (raw as Record<string, unknown>).months
   if (typeof months !== 'object' || months === null) return ledger
+  const baseline = (raw as Record<string, unknown>).baseline
+  if (typeof baseline === 'object' && baseline !== null) {
+    const record = baseline as Record<string, unknown>
+    if (typeof record.month === 'string' && /^\d{4}-\d{2}$/.test(record.month)
+      && typeof record.usd === 'number' && Number.isFinite(record.usd) && record.usd >= 0) {
+      ledger.baseline = { month: record.month, usd: record.usd }
+    }
+  }
   for (const [month, bucket] of Object.entries(months as Record<string, unknown>)) {
     if (!/^\d{4}-\d{2}$/.test(month) || typeof bucket !== 'object' || bucket === null) continue
     for (const [key, draw] of Object.entries(bucket as Record<string, unknown>)) {
@@ -178,17 +214,19 @@ export function routerPlusTierLabel(tier: RouterPlusTier): string {
 
 /**
  * Build the monthly plan fact for a chosen tier and an accumulated draw.
- * The renewal date is unknown, so `resetsAt` is omitted.
+ * The window carries the dollar amount as `detail` so the UI shows
+ * `$0.15 of $125.00` instead of a tiny percentage; `percent` still drives the
+ * bar. The renewal date is unknown, so `resetsAt` is omitted.
  */
 export function routerPlusPlan(tier: RouterPlusTier, draws: RouterPlusDrawLedger, nowMs: number): {
   planName: string
-  windows: Array<{ key: 'month'; percent: number }>
+  windows: Array<{ key: 'month'; percent: number; detail: string }>
 } {
   const allowance = ROUTERPLUS_ALLOWANCE_USD[tier] ?? ROUTERPLUS_ALLOWANCE_USD.pass
-  const used = routerPlusMonthDraw(draws, new Date(nowMs).toISOString().slice(0, 7))
+  const used = routerPlusMonthUsed(draws, new Date(nowMs).toISOString().slice(0, 7))
   const percent = allowance > 0 ? Math.max(0, Math.min(100, (used / allowance) * 100)) : 0
   return {
-    planName: `${routerPlusTierLabel(tier)} · ${routerPlusUsd(used)} of ${routerPlusUsd(allowance)}`,
-    windows: [{ key: 'month', percent }],
+    planName: routerPlusTierLabel(tier),
+    windows: [{ key: 'month', percent, detail: `${routerPlusUsd(used)} of ${routerPlusUsd(allowance)}` }],
   }
 }

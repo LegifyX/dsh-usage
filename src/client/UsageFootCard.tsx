@@ -322,7 +322,7 @@ function FootRows(props: { snapshot: UsageOverviewView; values: FootCardValues }
         <span key={'window-' + plan.id} className={styles.footPlan} data-dsh-part="foot-card-plan-window">
           <span className={styles.footPlanName} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', columnGap: 6 }}>
             <span style={{ whiteSpace: 'nowrap', flexShrink: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{plan.name}</span>
-            <span style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>{plan.windows.map((entry) => `${windowShortLabel(entry)} ${percentText(entry.percent)}`).join(' · ')}</span>
+            <span style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>{plan.windows.map((entry) => entry.detail ?? `${windowShortLabel(entry)} ${percentText(entry.percent)}`).join(' · ')}</span>
           </span>
           <FootPercentBar windows={plan.windows} />
         </span>

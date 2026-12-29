@@ -94,6 +94,12 @@ export interface PlanWindowView {
     name?: string;
     /** Used percent 0-100, when computable. */
     percent?: number;
+    /**
+     * Provider-supplied value text to show instead of the percent, for example
+     * `$0.15 of $125.00` when the provider meters money. The bar still uses
+     * `percent`.
+     */
+    detail?: string;
     /** ISO 8601 reset instant, when the provider reports one. */
     resetsAt?: string;
 }

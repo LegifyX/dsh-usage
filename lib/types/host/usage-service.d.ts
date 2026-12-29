@@ -26,6 +26,12 @@ export interface UsageServiceOptions {
      * the monthly allowance window. Optional so an older caller keeps `pass`.
      */
     routerplusPlan?: RouterPlusTier;
+    /**
+     * The RouterPlus console's Pass total at the last sync, in USD. A change
+     * aligns the local month total to this value; the field stays at the value
+     * the reader entered, and the plugin adds later draws to it.
+     */
+    routerplusUsedUsd?: number;
 }
 /**
  * @param ctx - host context.

@@ -137,6 +137,15 @@ than 20 attempts between polls can undercount. The bucket is the UTC calendar
 month, not the billing renewal date. A draw after the allowance, or a request
 paid by credit, does not count.
 
+The plan shows the dollar amount, not a percentage: `$0.15 of $125.00`. The
+sidebar and the plan card use the same text. The RouterPlus console can show
+more usage than this ledger when usage happened before the plugin started or
+the API's 20-row window lost rows. To align the total, open the Plans tab,
+enter the console's current Pass usage in `routerplusUsedUsd` ("Console total
+($)"), and save. The plugin stores the difference to its draws as a baseline
+for the current UTC month and adds later draws to it. A new UTC month ignores
+the baseline. The field keeps the value you entered.
+
 Plan endpoints differ in shape and access, and we cannot see another account's
 plan data. If you want a plan added, open an issue or a pull request with a
 redacted sample response from your provider's endpoint plus the route id; a new
@@ -186,6 +195,7 @@ a LAN Open WebUI) simply stay unprobed.
 | `balanceOrder` | `''` | Reader-chosen balance order (provider ids) |
 | `planOrder` | `''` | Reader-chosen plan order (provider ids) |
 | `routerplusPlan` | `pass` | RouterPlus tier for the monthly allowance window (`pass` / `plus` / `max`) |
+| `routerplusUsedUsd` | `0` | RouterPlus console Pass total at the last sync, in USD; a change aligns the month total |
 
 ## Spend estimation
 

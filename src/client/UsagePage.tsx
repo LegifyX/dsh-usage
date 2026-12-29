@@ -294,6 +294,19 @@ export function RouterPlusSettings(props: { card: UsageSettingsCardState; face: 
         onEdit={(text) => { face.edit('routerplusPlan', text) }}
         onReset={() => { face.resetField('routerplusPlan') }}
       />
+      <ValueField
+        id="settings-usage-routerplus-used"
+        label={t('usage.config.routerplusUsed')}
+        hint={t('usage.config.routerplusUsedHint')}
+        numeric
+        overriddenLabel={t('settings.overridden')}
+        resetLabel={t('settings.reset')}
+        invalidLabel={t('settings.invalidNumber')}
+        disabled={!card.writable}
+        {...card.routerplusUsedUsd}
+        onEdit={(text) => { face.edit('routerplusUsedUsd', text) }}
+        onReset={() => { face.resetField('routerplusUsedUsd') }}
+      />
     </div>
   )
 }

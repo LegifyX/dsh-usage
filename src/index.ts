@@ -74,6 +74,8 @@ export interface UsageConfigFields {
   providerCurrency?: ConfigField<string>
   /** RouterPlus tier the reader pays for; the API reports no tier or allowance. */
   routerplusPlan?: ConfigField<'pass' | 'plus' | 'max'>
+  /** The RouterPlus console's Pass total at the last sync, in USD. */
+  routerplusUsedUsd?: ConfigField<number>
 }
 
 /**
@@ -121,6 +123,9 @@ export const Config = z.object({
   // reader selects the tier once; the plan card divides the locally
   // accumulated Pass draw by that tier's monthly allowance.
   routerplusPlan: z.union(['pass', 'plus', 'max'] as const).default('pass').volatile(),
+  // The console total the reader enters once to align the local month total.
+  // The API returns only the 20 newest attempts, so earlier draws are absent.
+  routerplusUsedUsd: z.number().min(0).default(0).volatile(),
 })
 
 export interface ResolvedConfig extends UsageServiceOptions {
@@ -166,6 +171,7 @@ export function resolveConfig(config?: UsageConfigFields): ResolvedConfig {
       cnyPerUsd: readNumber(config?.cnyPerUsd, DEFAULT_CNY_PER_USD),
     }),
     routerplusPlan: routerPlusTier(readConfigField(config?.routerplusPlan)),
+    routerplusUsedUsd: readNumber(config?.routerplusUsedUsd, 0),
   }
 }
 

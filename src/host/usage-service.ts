@@ -25,7 +25,7 @@ import { createLedgerDocument, deserializeLedger, foldUsage, ledgerDayKeys, loca
 import type { BalanceView, CredentialKind, PlanView, ProviderSnapshotState, ProviderSnapshotView, QuotaView, SpendLimitView, UsageDayView, UsageLedgerDocument, UsageOverviewView, UsageTokenTotals } from '../core/types.ts'
 import { addTotals, emptyTotals } from '../core/types.ts'
 import { resolveSpendDisplay, type SpendDisplay } from '../core/spend.ts'
-import { createRouterPlusLedger, deserializeRouterPlusLedger, mergeRouterPlusDraws, routerPlusPlan, type RouterPlusAttempt, type RouterPlusDrawLedger, type RouterPlusTier } from '../core/routerplus.ts'
+import { createRouterPlusLedger, deserializeRouterPlusLedger, mergeRouterPlusDraws, routerPlusPlan, syncRouterPlusBaseline, type RouterPlusAttempt, type RouterPlusDrawLedger, type RouterPlusTier } from '../core/routerplus.ts'
 
 /** Per-route credential fact the probes run against. */
 interface ResolvedCredential {
@@ -54,6 +54,12 @@ export interface UsageServiceOptions {
    * the monthly allowance window. Optional so an older caller keeps `pass`.
    */
   routerplusPlan?: RouterPlusTier
+  /**
+   * The RouterPlus console's Pass total at the last sync, in USD. A change
+   * aligns the local month total to this value; the field stays at the value
+   * the reader entered, and the plugin adds later draws to it.
+   */
+  routerplusUsedUsd?: number
   /**
    * How the browser halves should read the stored CNY costs. Optional so a
    * caller that predates the display setting keeps the CNY rendering (issue
@@ -320,11 +326,13 @@ export class UsageService {
   /** Re-apply options to this running instance; retention shrink prunes now. */
   applyOptions(options: UsageServiceOptions): void {
     const tierChanged = (this.options.routerplusPlan ?? 'pass') !== (options.routerplusPlan ?? 'pass')
+    const usedChanged = (this.options.routerplusUsedUsd ?? 0) !== (options.routerplusUsedUsd ?? 0)
     this.options = options
     this.pruneIfNeeded()
+    if (usedChanged) void this.syncRouterPlusUsed(options.routerplusUsedUsd ?? 0)
     // A new Pass tier changes the allowance denominator. Refresh the plan
     // now instead of waiting for the next poll.
-    if (tierChanged) void this.pollNow()
+    else if (tierChanged) void this.pollNow()
   }
 
   /** Force one poll now (manual refresh route); joins an in-flight cycle. */
@@ -995,6 +1003,23 @@ export class UsageService {
     if (this.loadPromise !== undefined) await this.loadPromise
     const added = mergeRouterPlusDraws(this.routerPlusLedger, draws, Date.now())
     if (added === 0) return
+    await this.persistRouterPlusLedger()
+  }
+
+  /**
+   * Align the month total with the RouterPlus console total the reader
+   * entered. The difference to the stored draws becomes the baseline. Then
+   * probe again so the visible plan uses the aligned total.
+   */
+  private async syncRouterPlusUsed(consoleUsd: number): Promise<void> {
+    if (this.loadPromise !== undefined) await this.loadPromise
+    syncRouterPlusBaseline(this.routerPlusLedger, consoleUsd, Date.now())
+    await this.persistRouterPlusLedger()
+    void this.pollNow()
+  }
+
+  /** Write the RouterPlus draw ledger; a failure keeps the in-memory total. */
+  private async persistRouterPlusLedger(): Promise<void> {
     try {
       await mkdir(dirname(this.routerPlusPath), { recursive: true })
       await writeJsonAtomic(this.routerPlusPath, this.routerPlusLedger)
