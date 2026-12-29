@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import { t } from './locales.ts'
 import styles from './usage.module.css'
 import { ChoiceField, PluginSettingsCard, ToggleSwitch, ValueField } from './PluginSettingsCard.tsx'
-import { POLL_INTERVAL_RANGE, SPEND_CURRENCIES, type UsageSettingsCardFace, type UsageSettingsCardState } from './usage-settings-card.ts'
+import { POLL_INTERVAL_RANGE, ROUTERPLUS_PLANS, SPEND_CURRENCIES, type UsageSettingsCardFace, type UsageSettingsCardState } from './usage-settings-card.ts'
 import type { ProviderSnapshotView } from '../core/types.ts'
 import { orderByList } from './order.ts'
 import { parseProviderCurrencies, type ProviderCurrency } from '../core/spend.ts'
@@ -263,6 +263,38 @@ export function CardVisibilitySettings(props: { card: UsageSettingsCardState; fa
           />
         ))}
       </section>
+  )
+}
+
+/**
+ * The RouterPlus tier. The provider reports no tier or allowance, so the
+ * reader selects it here. Rendered on the Plans tab only, above the cards.
+ */
+export function RouterPlusSettings(props: { card: UsageSettingsCardState; face: UsageSettingsCardFace }): ReactNode {
+  const { card, face } = props
+  return (
+    <div className={styles.card} data-dsh-part="routerplus-settings">
+      <span className={styles.cardTitle}>{t('usage.config.routerplusTitle')}</span>
+      <p className={styles.settingsGroupHint}>{t('usage.config.routerplusHint')}</p>
+      <ChoiceField
+        id="settings-usage-routerplus-plan"
+        label={t('usage.config.routerplusPlan')}
+        hint={t('usage.config.routerplusPlanHint')}
+        inheritLabel={t('settings.inherit')}
+        presentation="segment"
+        choices={[
+          { value: 'pass', label: 'Pass · $125' },
+          { value: 'plus', label: 'Plus · $260' },
+          { value: 'max', label: 'Max · $1,500' },
+        ]}
+        overriddenLabel={t('settings.overridden')}
+        resetLabel={t('settings.reset')}
+        disabled={!card.writable}
+        {...card.routerplusPlan}
+        onEdit={(text) => { face.edit('routerplusPlan', text) }}
+        onReset={() => { face.resetField('routerplusPlan') }}
+      />
+    </div>
   )
 }
 

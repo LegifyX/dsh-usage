@@ -25,6 +25,7 @@ import { createLedgerDocument, deserializeLedger, foldUsage, ledgerDayKeys, loca
 import type { BalanceView, CredentialKind, PlanView, ProviderSnapshotState, ProviderSnapshotView, QuotaView, SpendLimitView, UsageDayView, UsageLedgerDocument, UsageOverviewView, UsageTokenTotals } from '../core/types.ts'
 import { addTotals, emptyTotals } from '../core/types.ts'
 import { resolveSpendDisplay, type SpendDisplay } from '../core/spend.ts'
+import { createRouterPlusLedger, deserializeRouterPlusLedger, mergeRouterPlusDraws, routerPlusPlan, type RouterPlusAttempt, type RouterPlusDrawLedger, type RouterPlusTier } from '../core/routerplus.ts'
 
 /** Per-route credential fact the probes run against. */
 interface ResolvedCredential {
@@ -47,6 +48,12 @@ interface ProviderRoute {
 export interface UsageServiceOptions {
   pollIntervalSec: number
   retainDays: number
+  /**
+   * RouterPlus Pass tier the reader pays for. RouterPlus reports no tier,
+   * allowance, or renewal date, so the plugin uses this setting to compute
+   * the monthly allowance window. Optional so an older caller keeps `pass`.
+   */
+  routerplusPlan?: RouterPlusTier
   /**
    * How the browser halves should read the stored CNY costs. Optional so a
    * caller that predates the display setting keeps the CNY rendering (issue
@@ -249,11 +256,17 @@ export class UsageService {
   private readonly ledgerPath: string
   private readonly snapshotsPath: string
   private readonly probesPath: string
+  /** Local accumulation of RouterPlus Pass draws; the API reports no monthly total. */
+  private readonly routerPlusPath: string
 
   private ledger: UsageLedgerDocument = createLedgerDocument()
   private readonly snapshots = new Map<string, ProviderSnapshotState>()
   /** Discovery cache for routes with no hand-written adapter. */
   private probes: Record<string, ProbeRecord> = {}
+  /** RouterPlus Pass draws accumulated by UTC month, seeded from `/v1/usage`. */
+  private routerPlusLedger: RouterPlusDrawLedger = createRouterPlusLedger()
+  /** The initial state load; RouterPlus draws wait for it before they merge or write. */
+  private loadPromise: Promise<void> | undefined
   /** Per-live-session route attribution (WeakMap: disposed sessions age out). */
   private readonly sessionRoutes = new WeakMap<Session, { provider: string; model: string }>()
   /** The most recent route seen this boot; the sidebar strip and the header highlight follow it. */
@@ -280,12 +293,13 @@ export class UsageService {
     this.ledgerPath = join(this.persistDir, 'usage-ledger.json')
     this.snapshotsPath = join(this.persistDir, 'provider-snapshots.json')
     this.probesPath = join(this.persistDir, 'provider-probes.json')
+    this.routerPlusPath = join(this.persistDir, 'routerplus-pass.json')
   }
 
   /** Start the listeners, load persisted state, and arm the first poll. */
   start(): void {
     this.sessionListenerDisposer = this.ctx.on('session/event', (session, event) => this.onSessionEvent(session, event))
-    void this.loadPersisted()
+    this.loadPromise = this.loadPersisted()
     this.rearmPoll(2_000)
   }
 
@@ -305,8 +319,12 @@ export class UsageService {
 
   /** Re-apply options to this running instance; retention shrink prunes now. */
   applyOptions(options: UsageServiceOptions): void {
+    const tierChanged = (this.options.routerplusPlan ?? 'pass') !== (options.routerplusPlan ?? 'pass')
     this.options = options
     this.pruneIfNeeded()
+    // A new Pass tier changes the allowance denominator. Refresh the plan
+    // now instead of waiting for the next poll.
+    if (tierChanged) void this.pollNow()
   }
 
   /** Force one poll now (manual refresh route); joins an in-flight cycle. */
@@ -517,10 +535,11 @@ export class UsageService {
 
   private async loadPersisted(): Promise<void> {
     try {
-      const [rawLedger, rawSnapshots, rawProbes] = await Promise.all([
+      const [rawLedger, rawSnapshots, rawProbes, rawDraws] = await Promise.all([
         readFile(this.ledgerPath, 'utf8').catch(() => undefined),
         readFile(this.snapshotsPath, 'utf8').catch(() => undefined),
         readFile(this.probesPath, 'utf8').catch(() => undefined),
+        readFile(this.routerPlusPath, 'utf8').catch(() => undefined),
       ])
       if (rawLedger !== undefined) {
         const loaded = deserializeLedger(JSON.parse(rawLedger))
@@ -555,6 +574,16 @@ export class UsageService {
               this.snapshots.set(provider, snapshot)
             }
           }
+        }
+      }
+      // RouterPlus Pass draws are accumulated locally; the API returns only
+      // the recent attempts. Load after the snapshots so a corrupt draw file
+      // cannot hide them.
+      if (rawDraws !== undefined) {
+        try {
+          this.routerPlusLedger = deserializeRouterPlusLedger(JSON.parse(rawDraws))
+        } catch {
+          this.routerPlusLedger = createRouterPlusLedger()
         }
       }
     } catch {
@@ -916,6 +945,13 @@ export class UsageService {
           return { currency: fact.currency, used: fact.used, limit: fact.limit, window: fact.window, ...(fact.resetsAt !== undefined ? { resetsAt: fact.resetsAt } : {}), updatedAt }
         }
         const plan = parsed as PlanParse
+        if (plan.routerPlusDraws !== undefined) {
+          // RouterPlus reports no allowance or monthly total. Accumulate the
+          // Pass draws here and compute the window from the selected tier.
+          await this.recordRouterPlusDraws(plan.routerPlusDraws)
+          const computed = routerPlusPlan(this.options.routerplusPlan ?? 'pass', this.routerPlusLedger, updatedAt)
+          return { planName: computed.planName, windows: computed.windows, updatedAt }
+        }
         return { planName: plan.planName, windows: plan.windows, updatedAt }
       } catch (error) {
         // Per-fact error slot: a success in the other probe half can no
@@ -930,19 +966,41 @@ export class UsageService {
       }
     }
     const balance = await runProbe('balance')
-    // A failed probe keeps the previous fact visible (stale but useful).
+    // A failed probe keeps the previous fact visible (stale but useful) only
+    // while this adapter still has that half. A fact from a discovery probe
+    // (or an older adapter) must not outlive the half that produced it: the
+    // RouterPlus `/v1/key` discovery reported `$0.00 / unlimited`, which is
+    // not a spend fact of this adapter.
     if (balance !== undefined) snapshot.balance = balance as BalanceView
-    else if (previous?.balance !== undefined) snapshot.balance = previous.balance
+    else if (previous?.balance !== undefined && adapter.balance !== undefined) snapshot.balance = previous.balance
     const plan = await runProbe('plan')
     if (plan !== undefined) snapshot.plan = plan as PlanView
-    else if (previous?.plan !== undefined) snapshot.plan = previous.plan
+    else if (previous?.plan !== undefined && adapter.plan !== undefined) snapshot.plan = previous.plan
     const quota = await runProbe('quota')
     if (quota !== undefined) snapshot.quota = quota as QuotaView
-    else if (previous?.quota !== undefined) snapshot.quota = previous.quota
+    else if (previous?.quota !== undefined && adapter.quota !== undefined) snapshot.quota = previous.quota
     const spend = await runProbe('spend')
     if (spend !== undefined) snapshot.spend = spend as SpendLimitView
-    else if (previous?.spend !== undefined) snapshot.spend = previous.spend
+    else if (previous?.spend !== undefined && adapter.spend !== undefined) snapshot.spend = previous.spend
     this.snapshots.set(route.id, snapshot)
+  }
+
+  /**
+   * Merge the Pass draws reported by the latest response into the local
+   * month ledger and write it. The first run seeds from the last 20 attempts;
+   * later polls keep draws that have left that window. A poll gap longer than
+   * 20 attempts can miss draws.
+   */
+  private async recordRouterPlusDraws(draws: readonly RouterPlusAttempt[]): Promise<void> {
+    if (this.loadPromise !== undefined) await this.loadPromise
+    const added = mergeRouterPlusDraws(this.routerPlusLedger, draws, Date.now())
+    if (added === 0) return
+    try {
+      await mkdir(dirname(this.routerPlusPath), { recursive: true })
+      await writeJsonAtomic(this.routerPlusPath, this.routerPlusLedger)
+    } catch {
+      // Persistence failures degrade silently; the in-memory ledger keeps counting.
+    }
   }
 
   /**

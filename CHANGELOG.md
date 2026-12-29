@@ -3,6 +3,20 @@
 Changes in this standalone package relative to upstream
 `@linxin666/dsh-usage` (from `zhu1090093659/dsh-web`).
 
+## 0.8.3
+
+- Add a RouterPlus Pass plan. The plugin reads `GET /v1/usage`, accumulates
+  the `pass:` draws by UTC month in `routerplus-pass.json`, and shows a
+  monthly window against the selected tier allowance. The RouterPlus API
+  reports no tier, allowance, or renewal date, so the reader selects the tier
+  in the Plans tab (`routerplusPlan`: `pass` $125, `plus` $260, `max` $1500).
+- The first poll seeds the ledger from the last 20 attempts. A gap of more
+  than 20 attempts between polls can undercount. The window uses the UTC
+  calendar month, not the billing renewal date.
+- Drop a previous fact whose adapter half no longer exists. This removes the
+  stale `$0.00 / unlimited` spend row that RouterPlus discovery reported before
+  the Pass adapter existed.
+
 ## 0.8.2
 
 - The deeprelay name and window now share one line with the in/out legend.

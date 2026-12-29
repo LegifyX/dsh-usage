@@ -9,6 +9,7 @@
  */
 
 import type { PlanWindowView, QuotaMeterView, SpendLimitView } from './types.ts'
+import { parseRouterPlusDraws, type RouterPlusAttempt } from './routerplus.ts'
 
 /** One HTTP probe the service executes verbatim. */
 export interface ProbeSpec {
@@ -42,6 +43,12 @@ export interface BalanceParse {
 export interface PlanParse {
   planName?: string
   windows: PlanWindowView[]
+  /**
+   * RouterPlus Pass only: the Pass draws in the response, for the service to
+   * accumulate by UTC month. The provider reports no allowance or draw total,
+   * so the pure half cannot compute the window percentage itself.
+   */
+  routerPlusDraws?: RouterPlusAttempt[]
 }
 
 /** A parsed subscription-quota fact (input/output meters over one window). */
@@ -558,6 +565,30 @@ function minimaxPlan(host: string, ids: readonly string[]): ProviderAdapter {
   }
 }
 
+/**
+ * RouterPlus `/v1/usage`. The body carries the last 20 attempts of the keys in
+ * the workspace. A Pass draw has a `pass:` price snapshot (or is a zero-cost
+ * house draw of the Pass model with a list-price draw above zero); the pure
+ * half reports those draws. The service owns the per-month accumulation and
+ * the tier allowance, and it replaces `windows` with the computed month.
+ */
+const ROUTERPLUS: ProviderAdapter = {
+  ids: ['routerplus'],
+  displayName: 'RouterPlus',
+  plan: {
+    origin: 'https://api.routerplus.com',
+    build: ({ apiKey }) => ({ url: 'https://api.routerplus.com/v1/usage', headers: bearer(apiKey) }),
+    parse: (status, body) => {
+      if (status !== 200) return undefined
+      const draws = parseRouterPlusDraws(body)
+      if (draws === undefined) return undefined
+      // An empty draw list is still a valid usage response: the month total
+      // remains from the accumulated ledger.
+      return { windows: [], routerPlusDraws: draws }
+    },
+  },
+}
+
 const OPENROUTER: ProviderAdapter = {
   ids: ['openrouter'],
   displayName: 'OpenRouter',
@@ -721,6 +752,7 @@ export const PROVIDER_ADAPTERS: readonly ProviderAdapter[] = [
   minimaxPlan('api.minimax.io', ['minimax']),
   OPENAI_CODEX,
   OPENKODO,
+  ROUTERPLUS,
   OPENROUTER,
   DEEPRELAY,
   AMD_CLOUD,

@@ -72,6 +72,8 @@ export interface UsageConfigFields {
   planOrder?: ConfigField<string>
   /** Per-provider spend currency (`provider:choice,...`). */
   providerCurrency?: ConfigField<string>
+  /** RouterPlus tier the reader pays for; the API reports no tier or allowance. */
+  routerplusPlan?: ConfigField<'pass' | 'plus' | 'max'>
 }
 
 /**
@@ -115,6 +117,10 @@ export const Config = z.object({
   balanceOrder: z.string().default('').volatile(),
   planOrder: z.string().default('').volatile(),
   providerCurrency: z.string().default('').volatile(),
+  // The RouterPlus API reports no Pass tier, allowance, or renewal date. The
+  // reader selects the tier once; the plan card divides the locally
+  // accumulated Pass draw by that tier's monthly allowance.
+  routerplusPlan: z.union(['pass', 'plus', 'max'] as const).default('pass').volatile(),
 })
 
 export interface ResolvedConfig extends UsageServiceOptions {
@@ -138,6 +144,11 @@ function readNumber(field: ConfigField<number>, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback
 }
 
+/** Read the RouterPlus tier, falling back to `pass` for an absent or unknown value. */
+function routerPlusTier(value: unknown): 'pass' | 'plus' | 'max' {
+  return value === 'plus' || value === 'max' ? value : 'pass'
+}
+
 /**
  * Resolve the effective settings of one activation. Volatile references are
  * read here, so every re-arm observes the latest committed values rather than
@@ -154,6 +165,7 @@ export function resolveConfig(config?: UsageConfigFields): ResolvedConfig {
       currency: readConfigField(config?.spendCurrency),
       cnyPerUsd: readNumber(config?.cnyPerUsd, DEFAULT_CNY_PER_USD),
     }),
+    routerplusPlan: routerPlusTier(readConfigField(config?.routerplusPlan)),
   }
 }
 

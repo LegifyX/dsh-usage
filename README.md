@@ -89,7 +89,7 @@ Extensions parent is absent), with three tabs.
   line, with the usage right-aligned on the same line: `in used/limit percent`
   with a blue label and `out used/limit percent` with an orange label. One bar
   sits below the line and splits into two equal halves: the left half fills
-  blue for input, the right half fills orange for output. A percentage plan (OpenKodo, Kimi, GLM, MiniMax, OpenCode Go, Codex) shows
+  blue for input, the right half fills orange for output. A percentage plan (OpenKodo, RouterPlus Pass, Kimi, GLM, MiniMax, OpenCode Go, Codex) shows
   one compact block: the plan name at the left of one line, with a legend of
   each window's used percentage (5h, 7d, 30d) right-aligned on the same line,
   and one bar split into equal segments below it, each filled to its own
@@ -115,6 +115,7 @@ the complete list. Anything else stays unprobed.
 | MiniMax Coding Plan (CN / intl) | `GET /v1/api/openplatform/coding_plan/remains` | 5-hour, week |
 | OpenCode Go | `GET /zen/go/v1/usage` on opencode.ai | rolling, week, month |
 | OpenKodo | `GET /api/plugin/usage` on api.openkodo.ai | month, 5-hour, rolling 7-day (percent used, reset date) |
+| RouterPlus Pass | `GET /v1/usage` on api.routerplus.com | month (local Pass draw against the selected tier allowance) |
 
 Plans and balances are matched by the route's API origin, not its name: any
 route pointing at the provider's host resolves, whatever it is called. A route
@@ -124,6 +125,17 @@ the one its id happens to name.
 An OpenKodo plan is matched by the route's API origin, so any route name works
 when its base URL points at `api.openkodo.ai`. The plugin reads the documented
 quota-plugin endpoint with the route's own key.
+
+RouterPlus Pass is matched by the route's API origin too. The RouterPlus API
+reports no tier, allowance, or renewal date. Select the tier on the Plans tab
+(`routerplusPlan`). The plugin adds the `pass:` draws in the response to a
+local ledger and shows a UTC month window against the tier allowance
+(`pass` $125, `plus` $260, `max` $1500). The API returns only the 20 most
+recent attempts of the keys. The first poll seeds the ledger from those
+attempts, and later polls keep draws that leave that window. A gap of more
+than 20 attempts between polls can undercount. The bucket is the UTC calendar
+month, not the billing renewal date. A draw after the allowance, or a request
+paid by credit, does not count.
 
 Plan endpoints differ in shape and access, and we cannot see another account's
 plan data. If you want a plan added, open an issue or a pull request with a
@@ -138,7 +150,7 @@ Built-in adapters, matched by the route's **API origin**. A route's id is only a
 | Kind | Providers |
 | --- | --- |
 | Balance | DeepSeek account (CNY + USD), Moonshot (CN/intl), OpenRouter, SiliconFlow (CN/intl), ZenMux, refuseless |
-| Plan windows | Kimi For Coding, GLM Coding Plan (CN/intl), MiniMax Coding Plan (CN/intl), OpenCode Go, Codex / ChatGPT subscription (OAuth grant) |
+| Plan windows | Kimi For Coding, GLM Coding Plan (CN/intl), MiniMax Coding Plan (CN/intl), OpenCode Go, Codex / ChatGPT subscription (OAuth grant), RouterPlus Pass |
 | Plan quota | deeprelay plans: plan name/price, monthly + rolling 7-day weighted input/output, reset date |
 | Spend cap | AMD Cloud (`/v1/usage`: daily USD ceiling), numes (key limit) |
 
@@ -173,6 +185,7 @@ a LAN Open WebUI) simply stay unprobed.
 | `hiddenPlans` | `''` | Provider ids hidden from the Plans tab |
 | `balanceOrder` | `''` | Reader-chosen balance order (provider ids) |
 | `planOrder` | `''` | Reader-chosen plan order (provider ids) |
+| `routerplusPlan` | `pass` | RouterPlus tier for the monthly allowance window (`pass` / `plus` / `max`) |
 
 ## Spend estimation
 
@@ -195,6 +208,7 @@ Under `$DSH_HOME/dsh-usage/`:
 | `usage-ledger.json` | Per day / provider / model token totals and costs |
 | `provider-snapshots.json` | Last successful balance, plan, quota and spend facts |
 | `provider-probes.json` | Discovery results for adapter-less providers |
+| `routerplus-pass.json` | RouterPlus Pass draws accumulated by UTC month |
 
 ## HTTP API
 

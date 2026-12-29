@@ -15,7 +15,7 @@ import styles from './usage.module.css'
 import cardCss from './settings-card.module.css'
 import { PeakBadge } from './PeakBadge.tsx'
 import { SegmentGroup } from './SegmentGroup.tsx'
-import { CardVisibilitySettings, CurrencySettings, SidebarCardSettings, UsagePage } from './UsagePage.tsx'
+import { CardVisibilitySettings, CurrencySettings, RouterPlusSettings, SidebarCardSettings, UsagePage } from './UsagePage.tsx'
 import { orderByList } from './order.ts'
 import { UsageFootPreview, type FootCardValues } from './UsageFootCard.tsx'
 import type { UsageSettingsCardFace } from './usage-settings-card.ts'
@@ -483,11 +483,14 @@ export function UsageSectionCard(props: UsageSectionProps): ReactNode {
         )}
 
         {tab === 'plans' && (
-          planProviders.length === 0
-            ? <div className={styles.card}><span className={styles.muted}>{t('usage.plan.noneConfigured')}</span></div>
-            : planProviders.map((provider) => provider.quota !== undefined
-              ? <QuotaCard key={provider.provider} providers={[provider]} current={current.provider} />
-              : <PlanCard key={provider.provider} provider={provider} current={current.provider} />)
+          <>
+            <RouterPlusSettings card={card} face={settingsCard} />
+            {planProviders.length === 0
+              ? <div className={styles.card}><span className={styles.muted}>{t('usage.plan.noneConfigured')}</span></div>
+              : planProviders.map((provider) => provider.quota !== undefined
+                ? <QuotaCard key={provider.provider} providers={[provider]} current={current.provider} />
+                : <PlanCard key={provider.provider} provider={provider} current={current.provider} />)}
+          </>
         )}
 
         {tab === 'sidebar' && (

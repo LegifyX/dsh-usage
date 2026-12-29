@@ -8,6 +8,7 @@
  * @module @legifyx/dsh-usage/core/adapters
  */
 import type { PlanWindowView, QuotaMeterView, SpendLimitView } from './types.ts';
+import type { RouterPlusAttempt } from './routerplus.ts';
 /** One HTTP probe the service executes verbatim. */
 export interface ProbeSpec {
     url: string;
@@ -37,6 +38,12 @@ export interface BalanceParse {
 export interface PlanParse {
     planName?: string;
     windows: PlanWindowView[];
+    /**
+     * RouterPlus Pass only: the Pass draws in the response, for the service to
+     * accumulate by UTC month. The provider reports no allowance or draw total,
+     * so the pure half cannot compute the window percentage itself.
+     */
+    routerPlusDraws?: RouterPlusAttempt[];
 }
 /** A parsed subscription-quota fact (input/output meters over one window). */
 export interface QuotaParse {

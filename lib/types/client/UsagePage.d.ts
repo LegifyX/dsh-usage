@@ -37,6 +37,14 @@ export declare function CardVisibilitySettings(props: {
     providers: ProviderSnapshotView[];
 }): ReactNode;
 /**
+ * The RouterPlus tier. The provider reports no tier or allowance, so the
+ * reader selects it here. Rendered on the Plans tab only, above the cards.
+ */
+export declare function RouterPlusSettings(props: {
+    card: UsageSettingsCardState;
+    face: UsageSettingsCardFace;
+}): ReactNode;
+/**
  * The spend-currency settings: the global total currency, its rate, and each
  * provider's own choice. Rendered on the Usage tab only.
  */

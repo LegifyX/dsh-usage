@@ -74,7 +74,7 @@ API origin 匹配。
   打开用量页面；右侧箭头可折叠为一行摘要。deeprelay 计量条跟随 `footMeterWindow`，名称与窗口靠左写在一行，
   用量右对齐写在同一行：蓝色的 `in 已用/上限 百分比` 与橙色的 `out 已用/上限 百分比`。
   该行下方的一根进度条分成左右两半：左半按输入百分比填充蓝色，右半按输出百分比填充橙色。
-  按百分比计量的套餐（OpenKodo、Kimi、GLM、MiniMax、
+  按百分比计量的套餐（OpenKodo、RouterPlus Pass、Kimi、GLM、MiniMax、
   OpenCode Go、Codex）只占一个紧凑块：套餐名靠左，同一行右侧对齐图例（5h、7d、30d 的
   已用百分比），下方一根进度条分成等宽分段，每段按各自窗口的百分比填充。窗口按从短到长排序：
   5 小时、滚动 7 天、每月。
@@ -96,12 +96,20 @@ API key 通过 harness 的凭据接缝（`llm-pi-ai` 记录、`apiKeyEnv` 引用
 | MiniMax Coding Plan（国内/国际） | `GET /v1/api/openplatform/coding_plan/remains` | 5 小时、周 |
 | OpenCode Go | `GET /zen/go/v1/usage`（opencode.ai） | 滚动、周、月 |
 | OpenKodo | `GET /api/plugin/usage`（api.openkodo.ai） | 每月、5 小时、滚动 7 天（已用百分比与重置日期） |
+| RouterPlus Pass | `GET /v1/usage`（api.routerplus.com） | 每月（本地累计 Pass 消耗对比所选档位额度） |
 
 套餐与余额按路由的 API origin 匹配，而不是名字：任何指向提供方域名的路由都能识别，
 无论它叫什么；base URL 匹配不到任何适配器的路由会被视为其它提供方，而不会按 id 误认。
 
 OpenKodo 套餐按路由的 API origin 匹配：只要 base URL 指向 `api.openkodo.ai`，路由叫什么都可以。
 插件使用该路由自己的密钥调用官方文档中的配额插件端点。
+
+RouterPlus Pass 同样按路由的 API origin 匹配。RouterPlus 接口不上报档位、额度或续费日期。
+请在套餐页选择档位（`routerplusPlan`）。插件把响应中的 `pass:` 消耗累计到本地账本，
+并显示一个 UTC 自然月窗口，对比档位额度（`pass` $125、`plus` $260、`max` $1500）。
+接口只返回密钥最近 20 次尝试。首次轮询用这些尝试初始化账本，后续轮询保留滑出该窗口的消耗。
+如果两次轮询间超过 20 次尝试，累计可能偏少。窗口按 UTC 自然月切分，不是账单续费日。
+超出额度后的消耗，或由余额支付的请求，不计入。
 
 套餐端点的形状与访问方式各不相同，我们也无法看到别人账户里的套餐数据。如需新增套餐，
 请提交 issue 或 PR，附上该提供方端点的示例响应（脱敏后）与路由 id：新增一个套餐只需
@@ -114,7 +122,7 @@ OpenKodo 套餐按路由的 API origin 匹配：只要 base URL 指向 `api.open
 | 类型 | 提供方 |
 | --- | --- |
 | 余额 | DeepSeek 账户（CNY + USD）、Moonshot（国内/国际）、OpenRouter、SiliconFlow（国内/国际）、ZenMux、refuseless |
-| 套餐窗口 | Kimi For Coding、GLM Coding Plan（国内/国际）、MiniMax Coding Plan（国内/国际）、OpenCode Go、Codex / ChatGPT 订阅（OAuth 授权） |
+| 套餐窗口 | Kimi For Coding、GLM Coding Plan（国内/国际）、MiniMax Coding Plan（国内/国际）、OpenCode Go、Codex / ChatGPT 订阅（OAuth 授权）、RouterPlus Pass |
 | 套餐配额 | deeprelay 套餐：名称/价格、每月与滚动 7 天的加权输入/输出、重置日期 |
 | 消费上限 | AMD Cloud（`/v1/usage`：每日美元上限）、numes（密钥限额） |
 
@@ -147,6 +155,7 @@ Open WebUI）保持不探测。
 | `hiddenPlans` | `''` | 从套餐页隐藏的提供方 id |
 | `balanceOrder` | `''` | 用户设定的余额顺序（提供方 id） |
 | `planOrder` | `''` | 用户设定的套餐顺序（提供方 id） |
+| `routerplusPlan` | `pass` | RouterPlus 包月额度窗口的档位（`pass` / `plus` / `max`） |
 
 ## 花费估算
 
@@ -167,6 +176,7 @@ flash 档计价。价格表
 | `usage-ledger.json` | 按日 / 提供方 / 模型的 token 总量与费用 |
 | `provider-snapshots.json` | 最近一次成功的余额、套餐、配额与消费上限快照 |
 | `provider-probes.json` | 无适配器提供方的自动发现结果 |
+| `routerplus-pass.json` | 按 UTC 自然月累计的 RouterPlus Pass 消耗 |
 
 ## HTTP 接口
 

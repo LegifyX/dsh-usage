@@ -63,6 +63,8 @@ export interface UsageConfigFields {
     planOrder?: ConfigField<string>;
     /** Per-provider spend currency (`provider:choice,...`). */
     providerCurrency?: ConfigField<string>;
+    /** RouterPlus tier the reader pays for; the API reports no tier or allowance. */
+    routerplusPlan?: ConfigField<'pass' | 'plus' | 'max'>;
 }
 /**
  * Plugin config schema. Under the 0.1.7 settings model this schema IS the

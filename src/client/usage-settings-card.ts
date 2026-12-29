@@ -36,10 +36,15 @@ export interface UsageSettings {
   planOrder?: string
   /** Per-provider spend currency (`provider:choice,...`). */
   providerCurrency?: string
+  /** RouterPlus tier the reader pays for; the API reports no tier or allowance. */
+  routerplusPlan?: 'pass' | 'plus' | 'max'
 }
 
 /** The display currencies the spend figures offer. */
 export const SPEND_CURRENCIES = ['CNY', 'USD'] as const
+
+/** The RouterPlus tiers the reader can select, in allowance order. */
+export const ROUTERPLUS_PLANS = ['pass', 'plus', 'max'] as const
 
 /** Bounds of the poll interval, mirroring the host schema; the slider walks them in steps of 10 s. */
 export const POLL_INTERVAL_RANGE = { min: 30, max: 3600, step: 10 }
@@ -63,6 +68,7 @@ export interface UsageSettingsCardState extends CardShell {
   balanceOrder: FieldState
   planOrder: FieldState
   providerCurrency: FieldState
+  routerplusPlan: FieldState
 }
 
 /** The card's snapshot and its form actions, as the section receives them. */
@@ -95,6 +101,7 @@ export class UsageSettingsCardController {
       textField('balanceOrder', 'pick'),
       textField('planOrder', 'pick'),
       textField('providerCurrency', 'pick'),
+      choiceField('routerplusPlan', ROUTERPLUS_PLANS),
     ])
     this.store = this.form.bind(() => ({
       ...this.form.shell(),
@@ -115,6 +122,7 @@ export class UsageSettingsCardController {
       balanceOrder: this.form.field('balanceOrder'),
       planOrder: this.form.field('planOrder'),
       providerCurrency: this.form.field('providerCurrency'),
+      routerplusPlan: this.form.field('routerplusPlan'),
     }))
   }
 

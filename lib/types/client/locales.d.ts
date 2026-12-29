@@ -104,6 +104,10 @@ export declare const zh: {
     'usage.currency.native': string;
     'usage.currency.both': string;
     'usage.config.currencyTitle': string;
+    'usage.config.routerplusTitle': string;
+    'usage.config.routerplusHint': string;
+    'usage.config.routerplusPlan': string;
+    'usage.config.routerplusPlanHint': string;
     'settings.collapse': string;
     'settings.expand': string;
     'settings.notExposed': string;

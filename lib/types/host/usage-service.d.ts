@@ -9,6 +9,7 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { UsageDayView, UsageOverviewView } from '../core/types.ts';
 import { type SpendDisplay } from '../core/spend.ts';
+import type { RouterPlusTier } from '../core/routerplus.ts';
 /** Poll-loop options; re-applied live on settings change. */
 export interface UsageServiceOptions {
     pollIntervalSec: number;
@@ -19,6 +20,12 @@ export interface UsageServiceOptions {
      * #1937); the overview stamps the resolved value on every document.
      */
     display?: SpendDisplay;
+    /**
+     * RouterPlus Pass tier the reader pays for. RouterPlus reports no tier,
+     * allowance, or renewal date, so the plugin uses this setting to compute
+     * the monthly allowance window. Optional so an older caller keeps `pass`.
+     */
+    routerplusPlan?: RouterPlusTier;
 }
 /**
  * @param ctx - host context.

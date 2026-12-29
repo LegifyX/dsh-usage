@@ -34,9 +34,13 @@ export interface UsageSettings {
     planOrder?: string;
     /** Per-provider spend currency (`provider:choice,...`). */
     providerCurrency?: string;
+    /** RouterPlus tier the reader pays for; the API reports no tier or allowance. */
+    routerplusPlan?: 'pass' | 'plus' | 'max';
 }
 /** The display currencies the spend figures offer. */
 export declare const SPEND_CURRENCIES: readonly ["CNY", "USD"];
+/** The RouterPlus tiers the reader can select, in allowance order. */
+export declare const ROUTERPLUS_PLANS: readonly ["pass", "plus", "max"];
 /** Bounds of the poll interval, mirroring the host schema; the slider walks them in steps of 10 s. */
 export declare const POLL_INTERVAL_RANGE: {
     min: number;
@@ -62,6 +66,7 @@ export interface UsageSettingsCardState extends CardShell {
     balanceOrder: FieldState;
     planOrder: FieldState;
     providerCurrency: FieldState;
+    routerplusPlan: FieldState;
 }
 /** The card's snapshot and its form actions, as the section receives them. */
 export interface UsageSettingsCardFace extends CardActions {
