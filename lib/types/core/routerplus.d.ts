@@ -1,5 +1,6 @@
 /**
- * RouterPlus Pass: local accumulation of the Pass draw per UTC month.
+ * RouterPlus Pass: local accumulation of the Pass draws for the current
+ * billing cycle.
  * @module @legifyx/dsh-usage/core/routerplus
  */
 /** The Pass tiers a reader can select, with their monthly allowance in USD. */
@@ -11,33 +12,34 @@ export declare const ROUTERPLUS_ALLOWANCE_USD: Record<RouterPlusTier, number>;
 export interface RouterPlusAttempt {
     /** `request_id|at|deployment|inference_cost_usd`: failover attempts share a request_id but are separate rows. */
     key: string;
-    /** ISO 8601 attempt time; buckets the draw by UTC month. */
+    /** ISO 8601 attempt time. */
     at: string;
     /** The list-price draw in USD (`inference_cost_usd`). */
     usd: number;
 }
-/** One stored draw: an attempt key and its USD amount. */
-export interface RouterPlusDraw {
-    at: string;
-    usd: number;
-}
-/** On-disk draw ledger: UTC month `YYYY-MM` → attempts by key. */
+/**
+ * On-disk Pass ledger: one running total for the current billing cycle.
+ *
+ * Version 1 stored draws in UTC month buckets and added a month-scoped
+ * baseline. The Pass cycle is not the UTC calendar month, so version 2 keeps a
+ * single total and never resets it on a clock.
+ */
 export interface RouterPlusDrawLedger {
-    version: 1;
-    months: Record<string, Record<string, RouterPlusDraw>>;
+    version: 2;
     /**
-     * The reader's one-time alignment to the RouterPlus console total, for one
-     * UTC month. The total for that month is the stored draws plus this value.
+     * Total USD taken from the allowance this cycle: the recorded draws plus the
+     * alignment the reader last entered. Only a reader sync changes it down.
      */
-    baseline?: {
-        month: string;
-        usd: number;
-    };
+    usedUsd: number;
+    /** The console total at the last explicit sync, when the reader entered one. */
+    syncedUsd?: number;
+    /** ISO 8601 instant of the last explicit sync. */
+    syncedAt?: string;
+    /** Attempt keys already counted, with their dispatch instant. */
+    seen: Record<string, string>;
 }
-/** Whether the attempt is a Pass draw that reduced the monthly allowance. */
+/** Whether a usage row is a Pass draw that took money from the allowance. */
 export declare function isRouterPlusPassDraw(row: unknown): boolean;
-/** The UTC month key `YYYY-MM` of an ISO instant, or undefined for a bad instant. */
-export declare function routerPlusMonth(at: string): string | undefined;
 /**
  * Read the Pass draws out of one `/v1/usage` response body.
  * @param body - the parsed JSON body.
@@ -45,41 +47,41 @@ export declare function routerPlusMonth(at: string): string | undefined;
  */
 export declare function parseRouterPlusDraws(body: unknown): RouterPlusAttempt[] | undefined;
 /**
- * Merge draws into a ledger in place.
+ * Add new draws to the running total in place. A key already counted is
+ * skipped, so later polls do not count the same attempt again.
  * @param ledger - the ledger to update.
  * @param draws - the draws found in the latest usage response.
- * @param nowMs - the current instant, for month retention.
  * @returns the number of newly added attempts.
  */
-export declare function mergeRouterPlusDraws(ledger: RouterPlusDrawLedger, draws: readonly RouterPlusAttempt[], nowMs: number): number;
-/** Sum the draws stored for one UTC month. */
-export declare function routerPlusMonthDraw(ledger: RouterPlusDrawLedger, month: string): number;
+export declare function mergeRouterPlusDraws(ledger: RouterPlusDrawLedger, draws: readonly RouterPlusAttempt[]): number;
+/**
+ * Set the running total to the RouterPlus console value the reader entered.
+ * This is the only action that can lower the total, so it also starts a new
+ * cycle when the console shows one.
+ * @param ledger - the ledger to update.
+ * @param consoleUsd - the console's Pass usage for the current cycle.
+ * @param nowMs - the current instant, recorded as the sync time.
+ */
+export declare function syncRouterPlusTotal(ledger: RouterPlusDrawLedger, consoleUsd: number, nowMs: number): void;
 /** An empty ledger. */
 export declare function createRouterPlusLedger(): RouterPlusDrawLedger;
-/** The manual baseline stored for one UTC month, or 0. */
-export declare function routerPlusBaseline(ledger: RouterPlusDrawLedger, month: string): number;
-/** The stored draws plus the manual baseline for one UTC month. */
-export declare function routerPlusMonthUsed(ledger: RouterPlusDrawLedger, month: string): number;
 /**
- * Align the month total with the value the RouterPlus console shows. The
- * baseline is the difference between that value and the stored draws. A value
- * below the stored draws sets the baseline to 0. The baseline applies to the
- * current UTC month only.
+ * Read a persisted ledger defensively. Version 1 month buckets migrate to one
+ * total: all stored draws plus the old month-scoped baseline. Records that do
+ * not match the shape are dropped; a corrupt file degrades to an empty ledger.
  */
-export declare function syncRouterPlusBaseline(ledger: RouterPlusDrawLedger, consoleUsd: number, nowMs: number): void;
-/** Read a persisted ledger defensively. */
 export declare function deserializeRouterPlusLedger(raw: unknown): RouterPlusDrawLedger;
 /** Format a USD amount for the plan label (`$12.34`; more digits below one cent). */
 export declare function routerPlusUsd(amount: number): string;
 /** A short tier label (`Pass`, `Plus`, `Max`). */
 export declare function routerPlusTierLabel(tier: RouterPlusTier): string;
 /**
- * Build the monthly plan fact for a chosen tier and an accumulated draw.
+ * Build the plan fact for a chosen tier and the running total.
  * The window carries the dollar amount as `detail` so the UI shows
- * `$0.15 of $125.00` instead of a tiny percentage; `percent` still drives the
- * bar. The renewal date is unknown, so `resetsAt` is omitted.
+ * `$20.73 of $125.00` instead of a tiny percentage; `percent` still drives
+ * the bar. The renewal date is unknown, so `resetsAt` is omitted.
  */
-export declare function routerPlusPlan(tier: RouterPlusTier, draws: RouterPlusDrawLedger, nowMs: number): {
+export declare function routerPlusPlan(tier: RouterPlusTier, ledger: RouterPlusDrawLedger): {
     planName: string;
     windows: Array<{
         key: 'month';

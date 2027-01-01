@@ -104,18 +104,19 @@ API key 通过 harness 的凭据接缝（`llm-pi-ai` 记录、`apiKeyEnv` 引用
 OpenKodo 套餐按路由的 API origin 匹配：只要 base URL 指向 `api.openkodo.ai`，路由叫什么都可以。
 插件使用该路由自己的密钥调用官方文档中的配额插件端点。
 
-RouterPlus Pass 同样按路由的 API origin 匹配。RouterPlus 接口不上报档位、额度或续费日期。
+RouterPlus Pass 同样按路由的 API origin 匹配。RouterPlus 接口不上报档位、额度、账期起点或续费日期。
 请在套餐页选择档位（`routerplusPlan`）。插件把响应中的 `pass:` 消耗累计到本地账本，
-并显示一个 UTC 自然月窗口，对比档位额度（`pass` $125、`plus` $260、`max` $1500）。
-接口只返回密钥最近 20 次尝试。首次轮询用这些尝试初始化账本，后续轮询保留滑出该窗口的消耗。
-如果两次轮询间超过 20 次尝试，累计可能偏少。窗口按 UTC 自然月切分，不是账单续费日。
+并显示累计总额对比档位额度（`pass` $125、`plus` $260、`max` $1500）。Pass 账期按购买日期计算，
+不是 UTC 自然月，因此插件不会按时钟自动清零总额。接口只返回密钥最近 20 次尝试。
+首次轮询用这些尝试初始化账本，后续轮询累计滑出该窗口的消耗。
+如果两次轮询间超过 20 次尝试，可能漏掉消耗，使总额偏低。
 超出额度后的消耗，或由余额支付的请求，不计入。
 
-套餐显示金额而不是百分比：`$0.15 of $125.00`。侧边栏与套餐卡片使用同一段文字。
+套餐显示金额而不是百分比：`$20.73 of $125.00`。侧边栏与套餐卡片使用同一段文字。
 如果插件启动前已有消耗，或接口的 20 行窗口丢失了行，RouterPlus 控制台可能比本地账本显示更多。
 要对齐总额，请打开套餐页，在 `routerplusUsedUsd`（“控制台总额（$）”）填入控制台当前的 Pass 已用金额并保存。
-插件把与本地消耗的差额存为当前 UTC 月份的基准值，之后继续累加新的消耗。
-进入新的 UTC 月份后，该基准值不再生效。该字段保留你填入的数值。
+插件把总额设为这个值，之后继续累加新消耗。Pass 续费后，请填入新的控制台金额；这会开始新的账期。
+该字段保留你填入的数值。
 
 套餐端点的形状与访问方式各不相同，我们也无法看到别人账户里的套餐数据。如需新增套餐，
 请提交 issue 或 PR，附上该提供方端点的示例响应（脱敏后）与路由 id：新增一个套餐只需
@@ -162,7 +163,7 @@ Open WebUI）保持不探测。
 | `balanceOrder` | `''` | 用户设定的余额顺序（提供方 id） |
 | `planOrder` | `''` | 用户设定的套餐顺序（提供方 id） |
 | `routerplusPlan` | `pass` | RouterPlus 包月额度窗口的档位（`pass` / `plus` / `max`） |
-| `routerplusUsedUsd` | `0` | 上次同步时 RouterPlus 控制台的 Pass 总额（美元）；修改后会对齐当月总额 |
+| `routerplusUsedUsd` | `0` | 上次同步时 RouterPlus 控制台的 Pass 总额（美元）；修改后会设置当前账期的总额 |
 
 ## 花费估算
 
@@ -183,7 +184,7 @@ flash 档计价。价格表
 | `usage-ledger.json` | 按日 / 提供方 / 模型的 token 总量与费用 |
 | `provider-snapshots.json` | 最近一次成功的余额、套餐、配额与消费上限快照 |
 | `provider-probes.json` | 无适配器提供方的自动发现结果 |
-| `routerplus-pass.json` | 按 UTC 自然月累计的 RouterPlus Pass 消耗 |
+| `routerplus-pass.json` | RouterPlus Pass 当前账期的累计总额 |
 
 ## HTTP 接口
 

@@ -28,7 +28,7 @@ export interface UsageServiceOptions {
     routerplusPlan?: RouterPlusTier;
     /**
      * The RouterPlus console's Pass total at the last sync, in USD. A change
-     * aligns the local month total to this value; the field stays at the value
+     * sets the local cycle total to this value; the field stays at the value
      * the reader entered, and the plugin adds later draws to it.
      */
     routerplusUsedUsd?: number;

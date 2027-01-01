@@ -127,24 +127,25 @@ when its base URL points at `api.openkodo.ai`. The plugin reads the documented
 quota-plugin endpoint with the route's own key.
 
 RouterPlus Pass is matched by the route's API origin too. The RouterPlus API
-reports no tier, allowance, or renewal date. Select the tier on the Plans tab
-(`routerplusPlan`). The plugin adds the `pass:` draws in the response to a
-local ledger and shows a UTC month window against the tier allowance
-(`pass` $125, `plus` $260, `max` $1500). The API returns only the 20 most
-recent attempts of the keys. The first poll seeds the ledger from those
-attempts, and later polls keep draws that leave that window. A gap of more
-than 20 attempts between polls can undercount. The bucket is the UTC calendar
-month, not the billing renewal date. A draw after the allowance, or a request
-paid by credit, does not count.
+reports no tier, allowance, cycle start, or renewal date. Select the tier on
+the Plans tab (`routerplusPlan`). The plugin adds the `pass:` draws in the
+response to a local ledger and shows the running total against the tier
+allowance (`pass` $125, `plus` $260, `max` $1500). The Pass cycle follows the
+purchase date, not the UTC calendar month, so the plugin never resets the
+total on a clock. The API returns only the 20 most recent attempts of the
+keys. The first poll seeds the ledger from those attempts, and later polls
+count draws that leave that window. A gap of more than 20 attempts between
+polls can miss draws and make the total low. A draw after the allowance, or a
+request paid by credit, does not count.
 
-The plan shows the dollar amount, not a percentage: `$0.15 of $125.00`. The
+The plan shows the dollar amount, not a percentage: `$20.73 of $125.00`. The
 sidebar and the plan card use the same text. The RouterPlus console can show
 more usage than this ledger when usage happened before the plugin started or
 the API's 20-row window lost rows. To align the total, open the Plans tab,
 enter the console's current Pass usage in `routerplusUsedUsd` ("Console total
-($)"), and save. The plugin stores the difference to its draws as a baseline
-for the current UTC month and adds later draws to it. A new UTC month ignores
-the baseline. The field keeps the value you entered.
+($)"), and save. The plugin sets its total to that value and adds later draws
+to it. Enter the new console value when the Pass renews; that starts the new
+cycle. The field keeps the value you entered.
 
 Plan endpoints differ in shape and access, and we cannot see another account's
 plan data. If you want a plan added, open an issue or a pull request with a
@@ -195,7 +196,7 @@ a LAN Open WebUI) simply stay unprobed.
 | `balanceOrder` | `''` | Reader-chosen balance order (provider ids) |
 | `planOrder` | `''` | Reader-chosen plan order (provider ids) |
 | `routerplusPlan` | `pass` | RouterPlus tier for the monthly allowance window (`pass` / `plus` / `max`) |
-| `routerplusUsedUsd` | `0` | RouterPlus console Pass total at the last sync, in USD; a change aligns the month total |
+| `routerplusUsedUsd` | `0` | RouterPlus console Pass total at the last sync, in USD; a change sets the cycle total |
 
 ## Spend estimation
 
@@ -218,7 +219,7 @@ Under `$DSH_HOME/dsh-usage/`:
 | `usage-ledger.json` | Per day / provider / model token totals and costs |
 | `provider-snapshots.json` | Last successful balance, plan, quota and spend facts |
 | `provider-probes.json` | Discovery results for adapter-less providers |
-| `routerplus-pass.json` | RouterPlus Pass draws accumulated by UTC month |
+| `routerplus-pass.json` | RouterPlus Pass running total for the current billing cycle |
 
 ## HTTP API
 

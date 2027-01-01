@@ -25,7 +25,7 @@ import { createLedgerDocument, deserializeLedger, foldUsage, ledgerDayKeys, loca
 import type { BalanceView, CredentialKind, PlanView, ProviderSnapshotState, ProviderSnapshotView, QuotaView, SpendLimitView, UsageDayView, UsageLedgerDocument, UsageOverviewView, UsageTokenTotals } from '../core/types.ts'
 import { addTotals, emptyTotals } from '../core/types.ts'
 import { resolveSpendDisplay, type SpendDisplay } from '../core/spend.ts'
-import { createRouterPlusLedger, deserializeRouterPlusLedger, mergeRouterPlusDraws, routerPlusPlan, syncRouterPlusBaseline, type RouterPlusAttempt, type RouterPlusDrawLedger, type RouterPlusTier } from '../core/routerplus.ts'
+import { createRouterPlusLedger, deserializeRouterPlusLedger, mergeRouterPlusDraws, routerPlusPlan, syncRouterPlusTotal, type RouterPlusAttempt, type RouterPlusDrawLedger, type RouterPlusTier } from '../core/routerplus.ts'
 
 /** Per-route credential fact the probes run against. */
 interface ResolvedCredential {
@@ -56,8 +56,8 @@ export interface UsageServiceOptions {
   routerplusPlan?: RouterPlusTier
   /**
    * The RouterPlus console's Pass total at the last sync, in USD. A change
-   * aligns the local month total to this value; the field stays at the value
-   * the reader entered, and the plugin adds later draws to it.
+   * sets the local cycle total to this value; the field stays at the value the
+   * reader entered, and the plugin adds later draws to it.
    */
   routerplusUsedUsd?: number
   /**
@@ -954,10 +954,10 @@ export class UsageService {
         }
         const plan = parsed as PlanParse
         if (plan.routerPlusDraws !== undefined) {
-          // RouterPlus reports no allowance or monthly total. Accumulate the
-          // Pass draws here and compute the window from the selected tier.
+          // RouterPlus reports no allowance or cycle total. Accumulate the
+          // Pass draws into the running total and show it against the tier.
           await this.recordRouterPlusDraws(plan.routerPlusDraws)
-          const computed = routerPlusPlan(this.options.routerplusPlan ?? 'pass', this.routerPlusLedger, updatedAt)
+          const computed = routerPlusPlan(this.options.routerplusPlan ?? 'pass', this.routerPlusLedger)
           return { planName: computed.planName, windows: computed.windows, updatedAt }
         }
         return { planName: plan.planName, windows: plan.windows, updatedAt }
@@ -994,28 +994,31 @@ export class UsageService {
   }
 
   /**
-   * Merge the Pass draws reported by the latest response into the local
-   * month ledger and write it. The first run seeds from the last 20 attempts;
-   * later polls keep draws that have left that window. A poll gap longer than
-   * 20 attempts can miss draws.
+   * Merge the Pass draws reported by the latest response into the running
+   * total and write the ledger. The first run seeds from the last 20 attempts;
+   * later polls count draws that have left that window. A poll gap longer
+   * than 20 attempts can miss draws. The total never resets on a clock: the
+   * Pass cycle follows the purchase date, which the API does not expose.
    */
   private async recordRouterPlusDraws(draws: readonly RouterPlusAttempt[]): Promise<void> {
     if (this.loadPromise !== undefined) await this.loadPromise
-    const added = mergeRouterPlusDraws(this.routerPlusLedger, draws, Date.now())
+    const added = mergeRouterPlusDraws(this.routerPlusLedger, draws)
     if (added === 0) return
     await this.persistRouterPlusLedger()
   }
 
   /**
-   * Align the month total with the RouterPlus console total the reader
-   * entered. The difference to the stored draws becomes the baseline. Then
-   * probe again so the visible plan uses the aligned total.
+   * Set the Pass total to the RouterPlus console value the reader entered.
+   * A poll runs first so the rows that value already covers are marked as
+   * seen; a second poll then shows the synced total. The same entry starts a
+   * new cycle when the console has one.
    */
   private async syncRouterPlusUsed(consoleUsd: number): Promise<void> {
     if (this.loadPromise !== undefined) await this.loadPromise
-    syncRouterPlusBaseline(this.routerPlusLedger, consoleUsd, Date.now())
+    await this.pollNow()
+    syncRouterPlusTotal(this.routerPlusLedger, consoleUsd, Date.now())
     await this.persistRouterPlusLedger()
-    void this.pollNow()
+    await this.pollNow()
   }
 
   /** Write the RouterPlus draw ledger; a failure keeps the in-memory total. */

@@ -123,8 +123,8 @@ export const Config = z.object({
   // reader selects the tier once; the plan card divides the locally
   // accumulated Pass draw by that tier's monthly allowance.
   routerplusPlan: z.union(['pass', 'plus', 'max'] as const).default('pass').volatile(),
-  // The console total the reader enters once to align the local month total.
-  // The API returns only the 20 newest attempts, so earlier draws are absent.
+  // The console total the reader enters to set the cycle total. The API
+  // returns only the 20 newest attempts and no cycle dates.
   routerplusUsedUsd: z.number().min(0).default(0).volatile(),
 })
 

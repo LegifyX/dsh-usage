@@ -3,6 +3,18 @@
 Changes in this standalone package relative to upstream
 `@linxin666/dsh-usage` (from `zhu1090093659/dsh-web`).
 
+## 0.8.5
+
+- Fix the RouterPlus Pass total that reset to $0.00 at UTC midnight on the
+  first of the month. The Pass cycle follows the purchase date, not the UTC
+  calendar month. The plugin now keeps one running total and never resets it
+  on a clock; the reader starts a new cycle by entering the console value.
+- Migrate `routerplus-pass.json` version 1 to version 2. The migration adds
+  all stored month draws and the old baseline to the running total.
+- The console sync now sets the total to the entered value. A poll runs first
+  so the rows that value already covers are not counted again.
+- The ledger keeps only the 1,000 newest attempt keys for de-duplication.
+
 ## 0.8.4
 
 - Show the RouterPlus Pass amount in dollars instead of a percentage:
