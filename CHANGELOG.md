@@ -3,6 +3,16 @@
 Changes in this standalone package relative to upstream
 `@linxin666/dsh-usage` (from `zhu1090093659/dsh-web`).
 
+## 0.8.6
+
+- Add a Relace Scrip plan. The plugin reads `GET /v1/usage` on
+  models.relace.ai and shows the organization's prepaid balance
+  (`credits.remaining_usd`, including scrips) as `$124.89 left of $125.00`,
+  with a used bar against the published $125 scrip allowance.
+- The API reports no scrip allowance or expiry date. The window uses the
+  published $125 allowance and does not show an expiry. The balance updates
+  after billing settles, so it can lag behind new usage for a short time.
+
 ## 0.8.5
 
 - Fix the RouterPlus Pass total that reset to $0.00 at UTC midnight on the

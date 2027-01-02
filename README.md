@@ -89,7 +89,7 @@ Extensions parent is absent), with three tabs.
   line, with the usage right-aligned on the same line: `in used/limit percent`
   with a blue label and `out used/limit percent` with an orange label. One bar
   sits below the line and splits into two equal halves: the left half fills
-  blue for input, the right half fills orange for output. A percentage plan (OpenKodo, RouterPlus Pass, Kimi, GLM, MiniMax, OpenCode Go, Codex) shows
+  blue for input, the right half fills orange for output. A percentage plan (OpenKodo, RouterPlus Pass, Relace Scrip, Kimi, GLM, MiniMax, OpenCode Go, Codex) shows
   one compact block: the plan name at the left of one line, with a legend of
   each window's used percentage (5h, 7d, 30d) right-aligned on the same line,
   and one bar split into equal segments below it, each filled to its own
@@ -116,6 +116,7 @@ the complete list. Anything else stays unprobed.
 | OpenCode Go | `GET /zen/go/v1/usage` on opencode.ai | rolling, week, month |
 | OpenKodo | `GET /api/plugin/usage` on api.openkodo.ai | month, 5-hour, rolling 7-day (percent used, reset date) |
 | RouterPlus Pass | `GET /v1/usage` on api.routerplus.com | month (local Pass draw against the selected tier allowance) |
+| Relace Scrip | `GET /v1/usage` on models.relace.ai | scrip (remaining balance from `credits.remaining_usd` against the $125 scrip allowance) |
 
 Plans and balances are matched by the route's API origin, not its name: any
 route pointing at the provider's host resolves, whatever it is called. A route
@@ -147,6 +148,19 @@ enter the console's current Pass usage in `routerplusUsedUsd` ("Console total
 to it. Enter the new console value when the Pass renews; that starts the new
 cycle. The field keeps the value you entered.
 
+Relace Scrip is matched by the route's API origin. The plugin reads
+`GET /v1/usage` and shows the organization's prepaid balance
+(`credits.remaining_usd`, which includes scrips) as `$124.89 left of $125.00`
+in the sidebar and the plan card, with a bar for the used part of the
+published $125 scrip allowance. The API reports no scrip allowance, purchase
+date, or expiry, so the plugin does not show an expiry. The published scrip
+lasts 30 days, covers only DeepSeek V4.1 Flash 1214, and counts usage at
+DeepSeek's peak API price. The API settles the balance after billing, so it
+can lag behind new usage by a short time. `credits.remaining_usd` also
+includes other prepaid credit; the plugin caps the used percentage at 0-100%.
+Invoiced accounts report `credits: null`, and the plugin shows no scrip
+window for them.
+
 Plan endpoints differ in shape and access, and we cannot see another account's
 plan data. If you want a plan added, open an issue or a pull request with a
 redacted sample response from your provider's endpoint plus the route id; a new
@@ -160,7 +174,7 @@ Built-in adapters, matched by the route's **API origin**. A route's id is only a
 | Kind | Providers |
 | --- | --- |
 | Balance | DeepSeek account (CNY + USD), Moonshot (CN/intl), OpenRouter, SiliconFlow (CN/intl), ZenMux, refuseless |
-| Plan windows | Kimi For Coding, GLM Coding Plan (CN/intl), MiniMax Coding Plan (CN/intl), OpenCode Go, Codex / ChatGPT subscription (OAuth grant), RouterPlus Pass |
+| Plan windows | Kimi For Coding, GLM Coding Plan (CN/intl), MiniMax Coding Plan (CN/intl), OpenCode Go, Codex / ChatGPT subscription (OAuth grant), RouterPlus Pass, Relace Scrip |
 | Plan quota | deeprelay plans: plan name/price, monthly + rolling 7-day weighted input/output, reset date |
 | Spend cap | AMD Cloud (`/v1/usage`: daily USD ceiling), numes (key limit) |
 

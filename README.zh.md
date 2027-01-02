@@ -74,7 +74,7 @@ API origin 匹配。
   打开用量页面；右侧箭头可折叠为一行摘要。deeprelay 计量条跟随 `footMeterWindow`，名称与窗口靠左写在一行，
   用量右对齐写在同一行：蓝色的 `in 已用/上限 百分比` 与橙色的 `out 已用/上限 百分比`。
   该行下方的一根进度条分成左右两半：左半按输入百分比填充蓝色，右半按输出百分比填充橙色。
-  按百分比计量的套餐（OpenKodo、RouterPlus Pass、Kimi、GLM、MiniMax、
+  按百分比计量的套餐（OpenKodo、RouterPlus Pass、Relace Scrip、Kimi、GLM、MiniMax、
   OpenCode Go、Codex）只占一个紧凑块：套餐名靠左，同一行右侧对齐图例（5h、7d、30d 的
   已用百分比），下方一根进度条分成等宽分段，每段按各自窗口的百分比填充。窗口按从短到长排序：
   5 小时、滚动 7 天、每月。
@@ -97,6 +97,7 @@ API key 通过 harness 的凭据接缝（`llm-pi-ai` 记录、`apiKeyEnv` 引用
 | OpenCode Go | `GET /zen/go/v1/usage`（opencode.ai） | 滚动、周、月 |
 | OpenKodo | `GET /api/plugin/usage`（api.openkodo.ai） | 每月、5 小时、滚动 7 天（已用百分比与重置日期） |
 | RouterPlus Pass | `GET /v1/usage`（api.routerplus.com） | 每月（本地累计 Pass 消耗对比所选档位额度） |
+| Relace Scrip | `GET /v1/usage`（models.relace.ai） | scrip（用 `credits.remaining_usd` 的剩余余额对比 $125 额度） |
 
 套餐与余额按路由的 API origin 匹配，而不是名字：任何指向提供方域名的路由都能识别，
 无论它叫什么；base URL 匹配不到任何适配器的路由会被视为其它提供方，而不会按 id 误认。
@@ -118,6 +119,15 @@ RouterPlus Pass 同样按路由的 API origin 匹配。RouterPlus 接口不上�
 插件把总额设为这个值，之后继续累加新消耗。Pass 续费后，请填入新的控制台金额；这会开始新的账期。
 该字段保留你填入的数值。
 
+Relace Scrip 同样按路由的 API origin 匹配。插件读取 `GET /v1/usage`，
+把组织的预付余额（`credits.remaining_usd`，包含 scrip）显示为
+`$124.89 left of $125.00`，同时用进度条显示已用的 $125 scrip 额度比例。
+接口不上报 scrip 额度、购买日期或到期日，因此插件不显示到期时间。
+官方说明 scrip 购买后 30 天内有效，只覆盖 DeepSeek V4.1 Flash 1214，
+并按 DeepSeek 峰时 API 价格计费。接口在结算后才更新余额，所以可能比新消耗稍有延迟。
+`credits.remaining_usd` 也包含其它预付额度；插件把已用百分比限制在 0–100%。
+按发票结算的账户返回 `credits: null`，插件不为它们显示 scrip 窗口。
+
 套餐端点的形状与访问方式各不相同，我们也无法看到别人账户里的套餐数据。如需新增套餐，
 请提交 issue 或 PR，附上该提供方端点的示例响应（脱敏后）与路由 id：新增一个套餐只需
 一条适配器条目，但只能基于我们能够观察到的端点来实现。
@@ -129,7 +139,7 @@ RouterPlus Pass 同样按路由的 API origin 匹配。RouterPlus 接口不上�
 | 类型 | 提供方 |
 | --- | --- |
 | 余额 | DeepSeek 账户（CNY + USD）、Moonshot（国内/国际）、OpenRouter、SiliconFlow（国内/国际）、ZenMux、refuseless |
-| 套餐窗口 | Kimi For Coding、GLM Coding Plan（国内/国际）、MiniMax Coding Plan（国内/国际）、OpenCode Go、Codex / ChatGPT 订阅（OAuth 授权）、RouterPlus Pass |
+| 套餐窗口 | Kimi For Coding、GLM Coding Plan（国内/国际）、MiniMax Coding Plan（国内/国际）、OpenCode Go、Codex / ChatGPT 订阅（OAuth 授权）、RouterPlus Pass、Relace Scrip |
 | 套餐配额 | deeprelay 套餐：名称/价格、每月与滚动 7 天的加权输入/输出、重置日期 |
 | 消费上限 | AMD Cloud（`/v1/usage`：每日美元上限）、numes（密钥限额） |
 

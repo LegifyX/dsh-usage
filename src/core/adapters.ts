@@ -735,6 +735,43 @@ const OPENKODO: ProviderAdapter = {
   },
 }
 
+/** Relace Scrip allowance in USD (relace.ai/scrips: $125 of DeepSeek V4.1 Flash for $5, 30-day expiry). */
+const RELACE_SCRIP_ALLOWANCE_USD = 125
+
+/**
+ * Relace open-models usage: `/v1/usage` reports the organization's prepaid
+ * balance as `credits.remaining_usd`, which includes scrips, plus spend
+ * totals and caps. The API has no scrip allowance or expiry field, so the
+ * window uses the published $125 scrip allowance and shows the remaining
+ * balance from the API. `credits` is null for invoiced accounts; those get
+ * no scrip window.
+ */
+const RELACE: ProviderAdapter = {
+  ids: ['relace'],
+  displayName: 'Relace',
+  plan: {
+    origin: 'https://models.relace.ai',
+    build: ({ apiKey }) => ({ url: 'https://models.relace.ai/v1/usage', headers: bearer(apiKey) }),
+    parse: (status, body) => {
+      if (status !== 200 || typeof body !== 'object' || body === null) return undefined
+      const credits = (body as Record<string, unknown>).credits
+      if (typeof credits !== 'object' || credits === null) return undefined
+      const remaining = toNum((credits as Record<string, unknown>).remaining_usd)
+      if (remaining === undefined) return undefined
+      const shown = Math.max(0, remaining)
+      const capped = Math.min(shown, RELACE_SCRIP_ALLOWANCE_USD)
+      const percent = Math.max(0, Math.min(100, ((RELACE_SCRIP_ALLOWANCE_USD - capped) / RELACE_SCRIP_ALLOWANCE_USD) * 100))
+      const detail = shown > RELACE_SCRIP_ALLOWANCE_USD
+        ? `$${money(shown)} left`
+        : `$${money(shown)} left of $${money(RELACE_SCRIP_ALLOWANCE_USD)}`
+      return {
+        planName: 'Scrip',
+        windows: [{ key: 'scrip', name: 'DeepSeek V4.1 Flash 1214', percent, detail }],
+      }
+    },
+  },
+}
+
 /**
  * The adapter registry, in no particular order. Route keys come from the
  * pi-ai provider catalog plus the routes this deployment observed in user
@@ -753,6 +790,7 @@ export const PROVIDER_ADAPTERS: readonly ProviderAdapter[] = [
   OPENAI_CODEX,
   OPENKODO,
   ROUTERPLUS,
+  RELACE,
   OPENROUTER,
   DEEPRELAY,
   AMD_CLOUD,
